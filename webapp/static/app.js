@@ -1,7 +1,12 @@
 "use strict";
 const $ = (s, root=document) => root.querySelector(s);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (n, digits=0) => n == null ? "—" : Number(n).toLocaleString("vi-VN", {maximumFractionDigits:digits});
+const numberFormats = new Map();
+function fmt(n, digits=0){
+  if(n==null)return "—";
+  if(!numberFormats.has(digits))numberFormats.set(digits,new Intl.NumberFormat("vi-VN",{maximumFractionDigits:digits}));
+  return numberFormats.get(digits).format(Number(n));
+}
 const pages = {custom:"Mô hình riêng",guide:"Định dạng dữ liệu",history:"Lịch sử",training:"Huấn luyện thử",profile:"Thông tin đề tài",overview:"Sức khỏe pin xe điện",check:"Phân tích pin",mapping:"Dữ liệu pin bên ngoài",forecast:"Dự đoán SOH · SDU",bms:"Dự đoán SOH · BAIC",capacity:"Tính SOH từ dung lượng đo",health:"Xu hướng dung lượng",fault:"Dấu hiệu lỗi",evaluation:"So sánh mô hình",demo:"Kiểm thử pin giữ riêng"};
 const pageContext={check:"Chọn dữ liệu phù hợp với phép phân tích",forecast:"PHẦN CHÍNH · SDU · tế bào pin 2,4 Ah",explorer:"PHẦN CHÍNH · SDU · tín hiệu và SOH tham chiếu",demo:"KIỂM CHỨNG SOH · pin SDU_01 chưa tham gia học",evaluation:"KIỂM CHỨNG SOH · SDU và BAIC được đánh giá riêng",bms:"SOH VẬN HÀNH · 20 xe BAIC EU500 · bộ pin 145 Ah",anomalies:"PHÂN TÍCH SOH · SDU · điểm bất thường, không phải nhãn lỗi",health:"MỞ RỘNG · lịch sử SDU hoặc BAIC · dự báo mốc dung lượng",fault:"MỞ RỘNG · Zenodo 18505707 · 99 xe khác, không phải xe BAIC",audit:"DỮ LIỆU SDU · kiểm tra đầu vào trước dự đoán",quality:"DỮ LIỆU SDU · nguồn, chất lượng và phép đo bị loại",history:"KẾT QUẢ ĐÃ CHẠY · nguồn dữ liệu ghi riêng từng dòng",profile:"THÔNG TIN ĐỀ TÀI · tác giả, phương pháp và bốn nguồn dữ liệu"};
 const names = {"Mean baseline":"Trung bình SOH · mốc cơ sở",Ridge:"Hồi quy Ridge",LightGBM:"LightGBM",GRU:"Mạng chuỗi GRU","Random Forest":"Random Forest","Ridge-RF residual":"Ridge–RF hiệu chỉnh phần dư",CatBoost:"CatBoost",XGBoost:"XGBoost"};
@@ -61,24 +66,57 @@ function series(name,rows,x,y){return {name,points:rows.map(r=>({x:r[x],y:r[y]})
 function chart(id,lines,xLabel="Chu kỳ",yLabel="SOH (%)"){
   const target=document.getElementById(id);if(!target)return;
   const colors=["#219579","#6878d4","#d6993c","#d46687","#3e9cc2","#9d74be"];
-  const all=lines.flatMap(l=>l.points.filter(p=>p.x!=null&&p.y!=null&&Number.isFinite(Number(p.y))));
+  const seriesData=lines.map(line=>({...line,points:line.points.filter(p=>
+    (typeof p.x==="string" || Number.isFinite(p.x)) && p.y!=null && Number.isFinite(Number(p.y)))}));
+  const all=seriesData.flatMap(line=>line.points);
   if(!all.length){target.innerHTML='<div class="empty">Không có đủ điểm để vẽ biểu đồ.</div>';return;}
-  const categorical=all.some(p=>typeof p.x!=="number"),categories=[...new Set(all.map(p=>p.x))].sort();
-  const valueX=x=>categorical?categories.indexOf(x):Number(x);
-  const xs=all.map(p=>valueX(p.x)),ys=all.map(p=>Number(p.y));let minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const categorical=all.some(p=>typeof p.x!=="number");
+  const categories=categorical?[...new Set(all.map(p=>p.x))].sort():[];
+  const indexes=new Map(categories.map((value,index)=>[value,index]));
+  const valueX=x=>categorical?indexes.get(x):x;
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const point of all){
+    const x=valueX(point.x),y=Number(point.y);
+    minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+    minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  }
   if(minX===maxX)maxX=minX+1;const pad=Math.max((maxY-minY)*.12,.05);minY-=pad;maxY+=pad;
   const W=800,H=300,L=62,R=20,T=18,B=48,pw=W-L-R,ph=H-T-B;
   const sx=x=>L+(valueX(x)-minX)/(maxX-minX)*pw,sy=y=>T+(maxY-y)/(maxY-minY)*ph;
   let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(yLabel)} theo ${esc(xLabel)}">`;
   for(let i=0;i<=4;i++){const y=T+i*ph/4,v=maxY-i*(maxY-minY)/4;svg+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-9}" y="${y+4}" text-anchor="end">${esc(fmt(v,1))}</text>`;}
   for(let i=0;i<=4;i++){const v=minX+i*(maxX-minX)/4,x=L+i*pw/4,label=categorical?categories[Math.min(categories.length-1,Math.round(v))]:fmt(v,0);svg+=`<text x="${x}" y="${H-24}" text-anchor="middle">${esc(label)}</text>`;}
-  lines.forEach((line,i)=>{const valid=line.points.filter(p=>p.y!=null&&Number.isFinite(Number(p.y)));svg+=`<polyline fill="none" stroke="${colors[i%colors.length]}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${valid.map(p=>`${sx(p.x)},${sy(p.y)}`).join(" ")}"/>`;if(valid.length===1)svg+=`<circle cx="${sx(valid[0].x)}" cy="${sy(valid[0].y)}" r="4" fill="${colors[i%colors.length]}"/>`;});
+  seriesData.forEach((line,i)=>{const valid=line.points;svg+=`<polyline fill="none" stroke="${colors[i%colors.length]}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${valid.map(p=>`${sx(p.x)},${sy(p.y)}`).join(" ")}"/>`;if(valid.length===1)svg+=`<circle cx="${sx(valid[0].x)}" cy="${sy(valid[0].y)}" r="4" fill="${colors[i%colors.length]}"/>`;});
   svg+=`<text x="${W/2}" y="${H-3}" text-anchor="middle">${esc(xLabel)}</text><text x="${L}" y="11">${esc(yLabel)}</text></svg>`;
   target.innerHTML=svg+`<div class="legend">${lines.map((l,i)=>`<span><i style="background:${colors[i%colors.length]}"></i>${esc(l.name)}</span>`).join("")}</div><div class="plot-tooltip" hidden></div>`;
   const tip=$(".plot-tooltip",target),plot=$("svg",target);
-  plot.onpointermove=event=>{const rect=plot.getBoundingClientRect(),vx=(event.clientX-rect.left)/rect.width*W;let best=null,dist=Infinity;
-    lines.forEach((l,i)=>l.points.forEach(p=>{if(p.y==null)return;const d=Math.abs(sx(p.x)-vx);if(d<dist){dist=d;best={p,l,i};}}));if(!best)return;
-    tip.hidden=false;tip.innerHTML=`<strong>${esc(best.l.name)}</strong><br>${esc(xLabel)}: ${esc(best.p.x)}<br>${esc(yLabel)}: ${esc(fmt(best.p.y,3))}`;
+  // Multiple series can share an x value. Keep the first one for a stable tooltip.
+  const byX=new Map();
+  for(const line of seriesData){
+    for(const point of line.points){
+      const x=sx(point.x);
+      if(!byX.has(x))byX.set(x,{x,point,name:line.name});
+    }
+  }
+  const hoverPoints=[...byX.values()].sort((a,b)=>a.x-b.x);
+  let lastPoint;
+  plot.onpointermove=event=>{
+    const rect=plot.getBoundingClientRect();
+    if(!rect.width)return;
+    const vx=(event.clientX-rect.left)/rect.width*W;
+    let left=0,right=hoverPoints.length;
+    while(left<right){
+      const mid=(left+right)>>>1;
+      if(hoverPoints[mid].x<vx)left=mid+1;
+      else right=mid;
+    }
+    const before=hoverPoints[left-1],after=hoverPoints[left];
+    const best=!before?after:!after||vx-before.x<=after.x-vx?before:after;
+    tip.hidden=false;
+    if(best!==lastPoint){
+      lastPoint=best;
+      tip.innerHTML=`<strong>${esc(best.name)}</strong><br>${esc(xLabel)}: ${esc(best.point.x)}<br>${esc(yLabel)}: ${esc(fmt(best.point.y,3))}`;
+    }
     tip.style.left=Math.min(Math.max(event.clientX-rect.left+12,0),Math.max(0,rect.width-210))+"px";tip.style.top="24px";
   };plot.onpointerleave=()=>tip.hidden=true;
 }
@@ -183,9 +221,24 @@ async function evaluation(token){
   if(!put(header('So sánh mô hình','Chọn bộ dữ liệu và chỉ số để xem mô hình dẫn đầu.')+`<div class="comparison-toolbar"><div class="segmented" aria-label="Nguồn kiểm thử"><button data-benchmark="SDU" class="${dataset==='SDU'?'selected':''}" aria-pressed="${dataset==='SDU'}">SDU · 86 pin</button><button data-benchmark="BMS" class="${dataset==='BMS'?'selected':''}" aria-pressed="${dataset==='BMS'}">BAIC · 20 xe</button></div>${select('benchmark-metric','Xếp hạng theo',[{value:'macro_mae',label:'MAE · thấp hơn tốt hơn'},{value:'macro_rmse',label:'RMSE · thấp hơn tốt hơn'},{value:'macro_r2',label:'R² · cao hơn tốt hơn'}],metric)}<a class="button primary" href="#training">Thử huấn luyện</a></div>`+
     `<section class="benchmark-verdict"><span class="eyebrow">DẪN ĐẦU THEO ${titles[metric]}</span><h2>${esc(names[best.model]||best.model)}</h2><strong>${gain}</strong></section>`+
     panel('Xếp hạng theo '+titles[metric],metric==='macro_r2'?'R² cao hơn là tốt hơn.':'Sai số thấp hơn là tốt hơn.',benchmarkGraph(d.rows,metric))+
-    `<details class="panel"><summary>Bảng chỉ số và thời gian chạy</summary>${benchmarkTable(d.rows,metric)}<p>${best.groups} ${dataset==='SDU'?'pin':'xe'} · ${fmt(best.samples)} mẫu mỗi mô hình · 5 vòng kiểm thử.</p>${dataset==='SDU'?'<a class="button" href="#demo">Thử dự đoán pin giữ riêng</a>':'<a class="button" href="/api/download/thesis-audit?kind=bms">Tải sai số từng xe</a>'}</details>`+
+    `<details class="panel" id="benchmark-details"><summary>Bảng chỉ số và thời gian chạy</summary>${benchmarkTable(d.rows,metric)}<p>${best.groups} ${dataset==='SDU'?'pin':'xe'} · ${fmt(best.samples)} mẫu mỗi mô hình · 5 vòng kiểm thử.</p>${dataset==='SDU'?'<a class="button" href="#demo">Thử dự đoán pin giữ riêng</a>':'<a class="button" href="/api/download/thesis-audit?kind=bms">Tải sai số từng xe</a>'}</details>`+
     `<details class="panel"><summary>Báo cáo và dấu vết kiểm chứng</summary><div class="actions"><a class="button" href="/api/download/thesis-audit?kind=report">Báo cáo kết quả</a><a class="button" href="/api/download/thesis-audit?kind=verification">Kiểm chứng chia tập</a><a class="button" href="/api/download/research?kind=protocol">Thực nghiệm ngoài nguồn</a><a class="button" href="/api/download/thesis-audit?kind=review">Rà soát và giới hạn</a></div><p>BAIC là đánh giá hồi cứu với nhãn xe–tháng suy ra; chưa chứng minh dự đoán tương lai thời gian thực. Không lấy 100 − MAE làm độ chính xác.</p></details>`,token))return;
-  document.querySelectorAll('[data-benchmark]').forEach(b=>b.onclick=()=>{st.benchmarkDataset=b.dataset.benchmark;render();});$('#benchmark-metric').onchange=()=>{st.benchmarkMetric=$('#benchmark-metric').value;render();};
+  const detail=$('#benchmark-details');
+  const refresh=async focus=>{
+    st.benchmarkDetailsOpen=detail.open;
+    await render();
+    if(active==='evaluation')$(focus)?.focus({preventScroll:true});
+  };
+  detail.open=Boolean(st.benchmarkDetailsOpen);
+  document.querySelectorAll('[data-benchmark]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.benchmark===dataset)return;
+    st.benchmarkDataset=b.dataset.benchmark;
+    refresh(`[data-benchmark="${b.dataset.benchmark}"]`);
+  });
+  $('#benchmark-metric').onchange=()=>{
+    st.benchmarkMetric=$('#benchmark-metric').value;
+    refresh('#benchmark-metric');
+  };
 }
 function trainingResults(r){
   const ranked = [...r.scores].sort((a,b)=>a.macro_mae-b.macro_mae);

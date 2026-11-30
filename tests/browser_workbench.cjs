@@ -40,8 +40,29 @@ const fs=require('node:fs/promises');
     }
     await page.goto(base+'/#history');await page.locator('.history-backup>summary').click();await page.locator('#assessment-import-persist').check();await page.locator('#assessment-import').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'vincent-assessments',version:1,records}))});await expect(page.locator('[data-open-assessment]')).toHaveCount(5);
     for(const box of await page.locator('[data-compare]').all())await box.check();await page.locator('#assessment-trend').click();await expect(page.locator('#assessment-comparison')).toContainText('OWN-TRACK');await expect(page.locator('#assessment-history-trend svg')).toBeVisible();
+    await page.locator('#assessment-history-trend svg').hover({position:{x:100,y:30}});
+    await expect(page.locator('#assessment-history-trend .plot-tooltip')).toBeVisible();
+    await page.locator('#assessment-history-filter').fill('khong-ton-tai');
+    await expect(page.locator('#assessment-history-count')).toHaveText('Không tìm thấy hồ sơ phù hợp.');
+    await page.locator('#assessment-history-filter').fill(' OWN-TRACK ');
+    await expect(page.locator('#assessment-history-count')).toHaveText('5 hồ sơ');
     await page.locator('.history-backup>summary').click();const backupEvent=page.waitForEvent('download');await page.locator('#assessment-backup').click();const backup=await fs.readFile(await (await backupEvent).path());
     const otherContext=await browser.newContext(),otherPage=await otherContext.newPage();await otherPage.goto(base+'/#history');await expect(otherPage.locator('#content')).toContainText('Chưa có hồ sơ');await otherPage.locator('.history-backup>summary').click();await otherPage.locator('#assessment-import').setInputFiles({name:'restore.json',mimeType:'application/json',buffer:backup});await expect(otherPage.locator('[data-open-assessment]')).toHaveCount(5);await otherContext.close();
+    const bulkContext=await browser.newContext(),bulkPage=await bulkContext.newPage();
+    await bulkPage.addInitScript(record=>{
+      const items=Array.from({length:101},(_,i)=>({record:{...record,id:'test-record-'+i}}));
+      sessionStorage.setItem('vincent-assessments-v1',JSON.stringify(items.slice(0,100)));
+      localStorage.setItem('vincent-assessments-v1',JSON.stringify(items.slice(100)));
+    },records[0]);
+    await bulkPage.goto(base+'/#history');
+    await bulkPage.locator('.history-backup>summary').click();
+    for(const [selector,count] of [['#assessment-backup',100],['[data-backup-part="1"]',1]]){
+      const ready=bulkPage.waitForEvent('download');
+      await bulkPage.locator(selector).click();
+      const contents=JSON.parse(await fs.readFile(await (await ready).path(),'utf8'));
+      expect(contents.records).toHaveLength(count);
+    }
+    await bulkContext.close();
     await page.goto(base+'/');await expect(page.locator('#battery-start-title')).toBeVisible();await page.screenshot({path:'/tmp/vincent-dashboard-final.png',fullPage:true});
     await page.locator('#theme').click();await page.screenshot({path:'/tmp/vincent-dashboard-final-dark.png',fullPage:true});
     await page.setViewportSize({width:390,height:844});await page.reload();await expect(page.locator('#battery-start-title')).toBeVisible();await page.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw new Error('Dashboard mobile overflow');await page.screenshot({path:'/tmp/vincent-dashboard-final-mobile.png',fullPage:true});
@@ -51,7 +72,10 @@ const fs=require('node:fs/promises');
     await page.locator('[data-benchmark="BMS"]').click();
     await expect(page.locator('[data-benchmark="BMS"]')).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('#content')).toContainText('20 xe');
+    await page.locator('#benchmark-details > summary').click();
     await page.locator('#benchmark-metric').selectOption('macro_rmse');
+    await expect(page.locator('#benchmark-metric')).toBeFocused();
+    await expect(page.locator('#benchmark-details')).toHaveAttribute('open','');
     await expect(page.locator('.benchmark-verdict .eyebrow')).toContainText('RMSE');
     await page.goto(base+'/#profile');
     await expect(page.locator('#content')).toContainText('Nguyễn Văn Duy');

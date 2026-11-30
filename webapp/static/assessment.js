@@ -228,10 +228,41 @@ function assessmentComparable(a,b){
 }
 async function assessmentHistory(token){
   const unique=assessmentAll();
-  const backup='<details class="history-backup"><summary>Sao lưu / Nhập hồ sơ</summary>'+panel('Sao lưu và khôi phục','',`<div class="actions"><button class="button" id="assessment-backup" ${unique.length?'':'disabled'}>Tải toàn bộ hồ sơ JSON</button><a class="button" href="#check">Tạo hồ sơ mới</a></div><div class="field"><label for="assessment-import">Nhập một hồ sơ hoặc gói sao lưu JSON · tối đa 5 MiB</label><input id="assessment-import" type="file" accept=".json"></div><label class="check"><input id="assessment-import-persist" type="checkbox">Lưu hồ sơ nhập trên thiết bị này (mặc định chỉ trong tab).</label><p id="assessment-import-status" role="status"></p>`)+'</details>';
-  const rows=unique.length?`<div class="field"><label for="assessment-history-filter">Tìm theo mã pin hoặc xe</label><input id="assessment-history-filter" type="search" placeholder="Nhập mã pin"></div><div class="table-wrap"><table><thead><tr><th>Chọn</th><th>Mã pin / xe</th><th>Ngày đo</th><th>Bài toán / mô hình</th><th>SOH</th><th>Thao tác</th></tr></thead><tbody>${unique.map(({record:r})=>`<tr data-battery="${esc(r.profile.battery_id.toLowerCase())}"><td><input type="checkbox" data-compare="${esc(r.id)}" aria-label="Chọn ${esc(r.profile.battery_id)} ngày ${esc(r.profile.measured_at)}"></td><td>${esc(r.profile.battery_id)}${r.sample?'<br><small>Mẫu minh họa</small>':''}${r.restored?'<br><small>Hồ sơ nhập · chưa xác thực</small>':''}</td><td>${esc(r.profile.measured_at)}</td><td>${esc(r.title)}<br><small>${esc(r.model)}</small></td><td>${fmt(r.results[0].soh_pct,2)} %</td><td><button class="button small" data-open-assessment="${esc(r.id)}">Mở báo cáo</button> <button class="button small" data-delete-assessment="${esc(r.id)}">Xóa</button></td></tr>`).join('')}</tbody></table></div><div class="actions"><button class="button" id="assessment-compare">Đối chiếu hai lần đo</button><button class="button" id="assessment-trend">Phân tích xu hướng từ hồ sơ đã chọn</button></div><div class="field"><label for="assessment-trend-threshold">Mốc SOH cần đối chiếu (%)</label><input id="assessment-trend-threshold" type="number" min="1" max="99" value="80"></div><p>Dùng 2 hồ sơ để so sánh hoặc từ 5 ngày đo để xem xu hướng. Chọn cùng pin và điều kiện đo.</p>`:'<p>Chưa có hồ sơ. Sau khi phân tích, chọn “Lưu vào lịch sử”, hoặc nhập gói sao lưu bên trên.</p>';
+  const prefix='{"format":"vincent-assessments","version":1,"records":[';
+  const suffix=']}';
+  const encoder=new TextEncoder();
+  const maxBytes=5*1024*1024;
+  const parts=[];
+  let items=[],size=prefix.length+suffix.length;
+  for(const {record} of unique){
+    const json=JSON.stringify(record);
+    const bytes=encoder.encode(json).length;
+    if(items.length && (items.length===100 || size+bytes+1>maxBytes)){
+      parts.push(items);
+      items=[];
+      size=prefix.length+suffix.length;
+    }
+    size+=bytes+Number(items.length>0);
+    items.push(json);
+  }
+  if(items.length)parts.push(items);
+  const multipleBackups=parts.length>1;
+  const extraBackups=parts.slice(1).map((_,i)=>`<button class="button" type="button" data-backup-part="${i+1}">Tải phần ${i+2}</button>`).join('');
+  const backup='<details class="history-backup"><summary>Sao lưu / Nhập hồ sơ</summary>'+panel('Sao lưu và khôi phục','',`<div class="actions"><button class="button" id="assessment-backup" ${unique.length?'':'disabled'}>${multipleBackups?'Tải phần 1':'Tải toàn bộ hồ sơ JSON'}</button>${extraBackups}<a class="button" href="#check">Tạo hồ sơ mới</a></div>${multipleBackups?'<p>Tải từng phần. Khi khôi phục hơn 100 hồ sơ, chia giữa tab hiện tại và bộ nhớ thiết bị.</p>':''}<div class="field"><label for="assessment-import">Nhập một hồ sơ hoặc gói sao lưu JSON · tối đa 5 MiB</label><input id="assessment-import" type="file" accept=".json"></div><label class="check"><input id="assessment-import-persist" type="checkbox">Lưu hồ sơ nhập trên thiết bị này (mặc định chỉ trong tab).</label><p id="assessment-import-status" role="status"></p>`)+'</details>';
+  const rows=unique.length?`<div class="field"><label for="assessment-history-filter">Tìm theo mã pin hoặc xe</label><input id="assessment-history-filter" type="search" placeholder="Nhập mã pin"></div><p id="assessment-history-count" role="status">${unique.length} hồ sơ</p><div class="table-wrap"><table><thead><tr><th>Chọn</th><th>Mã pin / xe</th><th>Ngày đo</th><th>Bài toán / mô hình</th><th>SOH</th><th>Thao tác</th></tr></thead><tbody>${unique.map(({record:r})=>`<tr data-battery="${esc(r.profile.battery_id.toLowerCase())}"><td><input type="checkbox" data-compare="${esc(r.id)}" aria-label="Chọn ${esc(r.profile.battery_id)} ngày ${esc(r.profile.measured_at)}"></td><td>${esc(r.profile.battery_id)}${r.sample?'<br><small>Mẫu minh họa</small>':''}${r.restored?'<br><small>Hồ sơ nhập · chưa xác thực</small>':''}</td><td>${esc(r.profile.measured_at)}</td><td>${esc(r.title)}<br><small>${esc(r.model)}</small></td><td>${fmt(r.results[0].soh_pct,2)} %</td><td><button class="button small" data-open-assessment="${esc(r.id)}">Mở báo cáo</button> <button class="button small" data-delete-assessment="${esc(r.id)}">Xóa</button></td></tr>`).join('')}</tbody></table></div><div class="actions"><button class="button" id="assessment-compare">Đối chiếu hai lần đo</button><button class="button" id="assessment-trend">Phân tích xu hướng từ hồ sơ đã chọn</button></div><div class="field"><label for="assessment-trend-threshold">Mốc SOH cần đối chiếu (%)</label><input id="assessment-trend-threshold" type="number" min="1" max="99" value="80"></div><p>Dùng 2 hồ sơ để so sánh hoặc từ 5 ngày đo để xem xu hướng. Chọn cùng pin và điều kiện đo.</p>`:'<p>Chưa có hồ sơ. Sau khi phân tích, chọn “Lưu vào lịch sử”, hoặc nhập gói sao lưu bên trên.</p>';
   if(!put(header('Lịch sử','')+panel('Kết quả đã lưu',`${unique.length} hồ sơ · tối đa 100 hồ sơ mỗi nơi lưu`,rows)+backup+'<div id="assessment-comparison" aria-live="polite"></div><div id="assessment-history-report"></div>',token))return;
-  $('#assessment-backup').onclick=()=>assessmentDownload(JSON.stringify({format:'vincent-assessments',version:1,records:unique.map(x=>x.record)},null,2),'application/json','sao_luu_ho_so_pin.json');
+  const backupPart=index=>{
+    const part=parts[index];
+    if(!part)return;
+    const payload=prefix+part.join(',')+suffix;
+    if(encoder.encode(payload).length>maxBytes){toast('Một hồ sơ vượt giới hạn sao lưu 5 MiB.');return;}
+    const name='sao_luu_ho_so_pin'+(multipleBackups?'_'+(index+1):'')+'.json';
+    assessmentDownload(payload,'application/json',name);
+  };
+  $('#assessment-backup').onclick=()=>backupPart(0);
+  for(const button of document.querySelectorAll('[data-backup-part]')){
+    button.onclick=()=>backupPart(Number(button.dataset.backupPart));
+  }
   $('#assessment-import').onchange=async()=>{
     const file=$('#assessment-import').files[0],out=$('#assessment-import-status');if(!file)return;
     try{if(file.size>5*1024*1024)throw new Error('Gói JSON tối đa 5 MiB.');const raw=JSON.parse(await file.text());if(token!==version||$('#assessment-import').files[0]!==file)return;out.textContent='Đang kiểm tra hồ sơ và tạo lại báo cáo…';
@@ -245,11 +276,28 @@ async function assessmentHistory(token){
   const legacy=readHistory();
   if(legacy.length){$('#content').insertAdjacentHTML('beforeend',panel('Dự đoán trong giao diện cũ','Kết quả cũ chưa đủ hồ sơ để đối chiếu điều kiện đo.',table(legacy,'lich_su_cu')+'<button class="button" id="assessment-clear-legacy">Xóa lịch sử dự đoán cũ</button>'));$('#assessment-clear-legacy').onclick=()=>{try{assessmentStorage()?.removeItem('vincent-history');render();}catch(e){toast('Không thể xóa lịch sử cũ.');}};}
   if(!unique.length)return;
-  let historyRevision=0;document.querySelectorAll('[data-compare],#assessment-history-filter,#assessment-trend-threshold').forEach(node=>node.addEventListener('input',()=>{historyRevision++;$('#assessment-comparison').innerHTML='';}));
-  const selected=()=>[...document.querySelectorAll('[data-compare]:checked')].map(x=>unique.find(item=>item.record.id===x.dataset.compare).record).sort((a,b)=>a.profile.measured_at.localeCompare(b.profile.measured_at));
-  $('#assessment-history-filter').oninput=e=>{for(const tr of document.querySelectorAll('[data-battery]')){tr.hidden=!tr.dataset.battery.includes(e.target.value.toLowerCase());if(tr.hidden)$('[data-compare]',tr).checked=false;}};
+  let historyRevision=0;
+  const comparison=$('#assessment-comparison');
+  const invalidateComparison=()=>{historyRevision++;comparison.innerHTML='';};
+  const byId=new Map(unique.map(item=>[item.record.id,item]));
+  const historyRows=[...document.querySelectorAll('tr[data-battery]')];
+  document.querySelectorAll('[data-compare],#assessment-trend-threshold').forEach(node=>node.addEventListener('input',invalidateComparison));
+  const selected=()=>[...document.querySelectorAll('[data-compare]:checked')]
+    .map(node=>byId.get(node.dataset.compare).record)
+    .sort((a,b)=>a.profile.measured_at.localeCompare(b.profile.measured_at));
+  $('#assessment-history-filter').oninput=event=>{
+    const query=event.target.value.trim().toLowerCase();
+    let visible=0;
+    for(const row of historyRows){
+      row.hidden=!row.dataset.battery.includes(query);
+      if(row.hidden)$('[data-compare]',row).checked=false;
+      else visible++;
+    }
+    $('#assessment-history-count').textContent=visible?visible+' hồ sơ':'Không tìm thấy hồ sơ phù hợp.';
+    invalidateComparison();
+  };
   for(const b of document.querySelectorAll('[data-delete-assessment]'))b.onclick=()=>{try{for(const storage of [assessmentStorage(),assessmentStorage(true)].filter(Boolean))storage.setItem(assessmentKey,JSON.stringify(assessmentRecords(storage).filter(x=>x.record.id!==b.dataset.deleteAssessment)));render();}catch(e){toast('Không thể xóa trong trình duyệt này.');}};
-  for(const b of document.querySelectorAll('[data-open-assessment]'))b.onclick=()=>{const item=unique.find(x=>x.record.id===b.dataset.openAssessment),out=$('#assessment-history-report');out.innerHTML=assessmentResult(item,`<div class="result-toolbar">${assessmentExportButtons()}</div>`);assessmentBindExports(item,out);out.scrollIntoView({block:'start'});};
+  for(const b of document.querySelectorAll('[data-open-assessment]'))b.onclick=()=>{const item=byId.get(b.dataset.openAssessment),out=$('#assessment-history-report');out.innerHTML=assessmentResult(item,`<div class="result-toolbar">${assessmentExportButtons()}</div>`);assessmentBindExports(item,out);out.scrollIntoView({block:'start'});};
   $('#assessment-compare').onclick=()=>{
     const records=selected(),out=$('#assessment-comparison');if(records.length!==2){out.innerHTML=notice('Chọn đúng hai hồ sơ để đối chiếu.');return;}
     const [a,b]=records,compatible=assessmentComparable(a,b),finite=records.every(r=>Number.isFinite(r.results[0].soh_pct));
