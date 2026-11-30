@@ -206,3 +206,148 @@ button.battery-option:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.battery-intro {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 48px);
+  overflow: hidden;
+  color: #eafaee;
+  border-color: #1f5346;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 90% 0%, #226944, transparent 63%), #102824;
+}
+.battery-intro::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: linear-gradient(#a0edbd15 1px, transparent 1px), linear-gradient(90deg, #a0edbd15 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at 90% 45%, black, transparent 72%);
+}
+.battery-intro h1 {
+  max-inline-size: 15ch;
+  color: #eafaee;
+  font-size: clamp(32px, 4.1vw, 60px);
+  letter-spacing: -.035em;
+  line-height: 1.08;
+}
+.battery-intro h1 em {
+  color: #a2f5b8;
+  font-style: normal;
+}
+.battery-hero-copy p {
+  color: #c7ddd1;
+  max-inline-size: 38ch;
+}
+.battery-intro .button.primary {
+  background: #acffc0;
+  border-color: #acffc0;
+  color: #132d20;
+}
+.battery-intro .button:not(.primary) {
+  background: #fff1;
+  border-color: #b5e0c66b;
+  color: #f2fff5;
+}
+.battery-intro .button:hover {
+  box-shadow: 0 0 0 3px #a2f5b837;
+}
+.battery-calculator {
+  min-inline-size: 0;
+  padding: clamp(16px, 2.3vw, 25px);
+  border: 1px solid #afe6c852;
+  border-radius: 16px;
+  background: #102824d9;
+  box-shadow: 0 18px 45px #05140d66;
+}
+.battery-calculator h2 {
+  margin: 0 0 13px;
+  color: #eafaee;
+}
+.battery-meter-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.battery-meter {
+  --charge: 85%;
+  flex: 1;
+  height: 34px;
+  padding: 4px;
+  border: 1px solid #80c8a0;
+  border-radius: 8px;
+  background: #0a2119;
+  overflow: hidden;
+}
+.battery-meter span {
+  display: block;
+  height: 100%;
+  width: var(--charge);
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, transparent 0 14px, #10282428 14px 16px), linear-gradient(90deg, #3cb379, #b6ff9e);
+  transform-origin: left;
+  animation: battery-reveal .75s ease-out both;
+  transition: width .28s ease-out;
+}
+@keyframes battery-reveal {
+  from { transform: scaleX(.05); opacity: .4; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+#battery-soh {
+  min-inline-size: 3ch;
+  color: #b6ff9e;
+  font-size: clamp(23px, 3vw, 38px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.battery-calculator-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+}
+.battery-calculator-fields input {
+  display: block;
+  width: 100%;
+  margin: 5px 0 0;
+  padding: 7px 8px;
+  color: #f1fff6;
+  border: 1px solid #6d9f87;
+  border-radius: 7px;
+  background: #1a382d;
+  color-scheme: dark;
+}
+.battery-calculator-link {
+  margin-top: 14px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #b6ff9e;
+  font-weight: 700;
+}
+#battery-start-title {
+  scroll-margin-top: 80px;
+}
+button.battery-option {
+  transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.battery-option:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px #0c392418;
+  }
+}
+@media (max-width: 900px) {
+  .battery-intro { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battery-meter span { animation: none; transition: none; }
+  button.battery-option { transition: none; }
+  button.battery-option:hover { transform: none; }
+}

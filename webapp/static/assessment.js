@@ -78,16 +78,34 @@ function assessmentHome(token){
   ];
   if(!put(`
     <section class="battery-intro">
-      <h1>Pin còn bao nhiêu dung lượng<br>so với lúc ban đầu?</h1>
-      <p class="soh-definition"><strong>SOH 85%</strong> nghĩa là pin còn 85% dung lượng ban đầu.</p>
-      <div class="actions">
-        <button class="button primary" id="battery-demo">Xem kết quả pin mẫu</button>
-        <a class="button" href="#guide">Định dạng tệp</a>
+      <div class="battery-hero-copy">
+        <h1>Pin còn bao nhiêu <em>dung lượng?</em></h1>
+        <p>Đọc sức khỏe pin từ số đo hoặc tệp dữ liệu. Xem kết quả, lưu lịch sử và tải báo cáo.</p>
+        <div class="actions">
+          <a class="button primary" href="#battery-start-title" id="battery-choose">Chọn dữ liệu</a>
+          <button class="button" type="button" id="battery-demo">Xem pin mẫu SDU</button>
+        </div>
+        <p class="sample-disclosure">Mẫu SDU đã tham gia huấn luyện.</p>
       </div>
-      <p class="sample-disclosure">Mẫu đã dùng để huấn luyện.</p>
+      <form class="battery-calculator" id="battery-calculator">
+        <h2>Thử tính SOH</h2>
+        <div class="battery-meter-status">
+          <div class="battery-meter" id="battery-meter" aria-hidden="true"><span></span></div>
+          <output id="battery-soh" for="home-reference home-measured" aria-label="SOH ước tính">85%</output>
+        </div>
+        <div class="battery-calculator-fields">
+          <label for="home-reference">Ban đầu (Ah)
+            <input id="home-reference" type="number" min="0.001" step="any" value="100" required>
+          </label>
+          <label for="home-measured">Hiện tại (Ah)
+            <input id="home-measured" type="number" min="0.001" step="any" value="85" required>
+          </label>
+        </div>
+        <button class="battery-calculator-link" type="submit">Mở phân tích từ số đo <span aria-hidden="true">→</span></button>
+      </form>
     </section>
     <section class="battery-start" aria-labelledby="battery-start-title">
-      <h2 id="battery-start-title">Bạn có dữ liệu nào?</h2>
+      <h2 id="battery-start-title" tabindex="-1">Bạn có dữ liệu nào?</h2>
       <div class="battery-options">${choices.map(([task,icon,title,input,label])=>`
         <button class="battery-option" type="button" data-start-task="${task}">
           <span class="battery-option-icon" aria-hidden="true" style="--option-icon:url('/static/icons/${icon}.svg')"></span>
@@ -105,6 +123,28 @@ function assessmentHome(token){
         <a class="button" href="#history">Xem lịch sử</a>
       </div>
     </section>`,token))return;
+  $('#battery-choose').onclick=event=>{
+    event.preventDefault();
+    $('#battery-start-title').focus({preventScroll:true});
+    $('#battery-start-title').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  };
+  const calculator=$('#battery-calculator');
+  const reference=$('#home-reference');
+  const measured=$('#home-measured');
+  const displaySoh=()=>{
+    const ratio=measured.valueAsNumber/reference.valueAsNumber*100;
+    const valid=reference.validity.valid && measured.validity.valid && Number.isFinite(ratio);
+    $('#battery-soh').value=valid?fmt(ratio,1)+'%':'—';
+    $('#battery-meter').style.setProperty('--charge',valid?Math.min(ratio,100)+'%':'0%');
+  };
+  calculator.addEventListener('input',displaySoh);
+  displaySoh();
+  calculator.onsubmit=event=>{
+    event.preventDefault();
+    state('check').entryTask='capacity';
+    state('check').capacityDraft={reference:reference.value,measured:measured.value};
+    location.hash='check';
+  };
   for(const button of document.querySelectorAll('[data-start-task]'))button.onclick=()=>{state('check').entryTask=button.dataset.startTask;location.hash='check';};
   $('#battery-demo').onclick=()=>{state('check').sampleTask='sdu';state('check').runSample=true;location.hash='check';};
 }
@@ -170,7 +210,14 @@ async function assessment(token){
       out.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }catch(e){if(token===version&&rev===revision&&e.name!=='AbortError'){out.innerHTML=notice(e.message,'error');if(/nhiều pin|giá trị lọc|chọn cột.*lọc|khớp bộ lọc|bộ lọc bước/i.test(e.message)){const filters=$('.analysis-filters',form);if(filters)filters.open=true;}if(e.details?.checks?.length)out.innerHTML+=table(e.details.checks,'loi_du_lieu');}}finally{button.disabled=false;}
   };
-  const entryTask=state('check').entryTask;delete state('check').entryTask;if(tasks.some(t=>t.value===entryTask)){$('#assessment-task').value=entryTask;defaults(entryTask);}taskUI();receiveUpload('assessment','assessment-file');const task=state('check').sampleTask;if(task){delete state('check').sampleTask;form.querySelector('[data-assessment-sample="'+task+'"]')?.click();if(state('check').runSample){delete state('check').runSample;form.requestSubmit();}}
+  const entryTask=state('check').entryTask;delete state('check').entryTask;if(tasks.some(t=>t.value===entryTask)){$('#assessment-task').value=entryTask;defaults(entryTask);}taskUI();
+  const capacityDraft=state('check').capacityDraft;
+  delete state('check').capacityDraft;
+  if(entryTask==='capacity' && capacityDraft){
+    $('#assessment-reference').value=capacityDraft.reference;
+    $('#assessment-measured').value=capacityDraft.measured;
+  }
+  receiveUpload('assessment','assessment-file');const task=state('check').sampleTask;if(task){delete state('check').sampleTask;form.querySelector('[data-assessment-sample="'+task+'"]')?.click();if(state('check').runSample){delete state('check').runSample;form.requestSubmit();}}
 }
 function assessmentAll(){
   return [...new Map([...assessmentRecords(),...assessmentRecords(assessmentStorage(true))].map(item=>[item.record.id,item])).values()].sort((a,b)=>b.record.created_at.localeCompare(a.record.created_at));

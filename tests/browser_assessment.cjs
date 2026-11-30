@@ -16,6 +16,20 @@ const {existsSync}=require('node:fs');
    if(['sdu','bms'].includes(task)){await expect(page.locator('#assessment-origin')).toHaveValue(task==='sdu'?'SDU':'BAIC EU500');await expect(page.locator('#assessment-confirm-wrap')).toBeVisible();}
    if(task==='capacity'){await expect(page.locator('#assessment-capacity-panel')).toBeVisible();await expect(page.locator('#assessment-upload-panel')).toBeHidden();}
   }
+  await page.goto(base+'/#overview');
+  await page.locator('#battery-choose').click();
+  await expect(page.locator('#battery-start-title')).toBeFocused();
+  await page.locator('#home-reference').fill('50');
+  await page.locator('#home-measured').fill('42');
+  await expect(page.locator('#battery-soh')).toHaveText('84%');
+  await page.locator('#home-measured').fill('0');
+  await expect(page.locator('#battery-soh')).toHaveText('—');
+  await page.locator('#home-measured').fill('42');
+  await page.locator('#battery-calculator button').click();
+  await expect(page.locator('#assessment-task')).toHaveValue('capacity');
+  await expect(page.locator('#assessment-reference')).toHaveValue('50');
+  await expect(page.locator('#assessment-measured')).toHaveValue('42');
+  await expect(page.locator('#assessment-comparable')).not.toBeChecked();
   await page.goto(base+'/#overview');await page.locator('#battery-demo').click();await expect(page.locator('#assessment-save')).toBeVisible();await expect(page.locator('#assessment-result')).toContainText('Dữ liệu mẫu');
   await open();await expect(page.locator('#research-navigation')).not.toHaveAttribute('open','');await expect(page.locator('.assessment-steps')).toHaveCount(0);
   await page.locator('#assessment-quick-sample').click();await expect(page.locator('#assessment-save')).toBeVisible();await expect(page.locator('#assessment-form')).toBeHidden();await expect(page.locator('#assessment-result')).toContainText('SOH trên 100%');
