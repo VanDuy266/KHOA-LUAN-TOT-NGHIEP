@@ -201,13 +201,84 @@ function trainingResults(r){
     ${table(ranked.map(x=>({'Mô hình':names[x.model]||x.model,'RMSE (điểm %)':x.macro_rmse,'R²':x.macro_r2,'Thời gian học (s)':x.fit_seconds})), 'huan_luyen_thu')}
     <div class="controls">${select('training-view-model','Mô hình',ranked.map(x=>({value:x.model,label:names[x.model]||x.model})),best.model)}${select('training-view-pin','Pin kiểm thử',r.test_batteries,r.test_batteries[0])}${select('training-view-phase','Giai đoạn',[{value:'0',label:'Sử dụng ban đầu'},{value:'1',label:'Tái sử dụng'}],'0')}</div>
     <div class="plot" id="training-plot"></div>
-    <details><summary>Chia tập và kết quả từng mẫu</summary><p>Pin học: ${esc(r.train_batteries.join(', '))}</p><p>Pin kiểm thử: ${esc(r.test_batteries.join(', '))}</p>${table(r.predictions,'du_doan_kiem_thu_thu')}</details>
+    <details id="training-predictions"><summary>Xem 50 dự đoán đầu</summary><div id="training-predictions-table"></div><p>Tệp ZIP chứa toàn bộ dự đoán kiểm thử.</p></details>
   </details>`;
 }
 async function training(token){
-  if(!put(header('Huấn luyện mô hình','Dùng CSV có nhãn SOH để thử Ridge và Random Forest.')+`<div class="actions"><a class="button" href="#evaluation">← Kết quả chính của khóa luận</a><a class="button" href="/api/download/training-template">Tải CSV mẫu</a></div>`+panel('Dữ liệu huấn luyện','CSV đặc trưng có nhãn SOH · 40–5.000 dòng · 4–200 pin, mỗi pin ít nhất 5 mẫu.',`<form id="training-form"><div class="field"><label for="training-file">Bảng đặc trưng và nhãn SOH</label><input id="training-file" name="file" type="file" accept=".csv" required></div><div class="field"><label for="training-label-source">Nguồn / cách xác định nhãn SOH</label><input id="training-label-source" name="label_source" maxlength="300" required placeholder="Ví dụ: dung lượng xả đo / dung lượng ban đầu × 100"></div><p class="sub">Dùng các cột như CSV mẫu. Nếu có số đo thô, hãy <a href="#custom">trích đặc trưng</a> trước.</p>${customTrainingControls()}<button type="submit" class="button primary">Huấn luyện & kiểm thử</button></form>`)+`<div id="training-result" aria-live="polite"></div>`,token))return;
+  if(!put(header('Huấn luyện mô hình','Dùng CSV có nhãn SOH để thử Ridge và Random Forest.')+`<div class="actions"><a class="button" href="#evaluation">← Kết quả chính của khóa luận</a><a class="button" href="/api/download/training-template">Tải CSV mẫu</a><button class="button primary" id="training-demo" type="button">Chạy thử với mẫu SDU</button></div>`+panel('Dữ liệu huấn luyện','CSV đặc trưng có nhãn SOH · 40–5.000 dòng · 4–200 pin, mỗi pin ít nhất 5 mẫu.',`<form id="training-form"><div class="field"><label for="training-file">Bảng đặc trưng và nhãn SOH</label><input id="training-file" name="file" type="file" accept=".csv" required></div><div class="field"><label for="training-label-source">Nguồn / cách xác định nhãn SOH</label><input id="training-label-source" name="label_source" maxlength="300" required placeholder="Ví dụ: dung lượng xả đo / dung lượng ban đầu × 100"></div><p class="sub">Dùng các cột như CSV mẫu. Nếu có số đo thô, hãy <a href="#custom">trích đặc trưng</a> trước.</p>${customTrainingControls()}<button type="submit" class="button primary">Huấn luyện & kiểm thử</button></form>`)+`<div id="training-result" aria-live="polite"></div>`,token))return;
   let trainingRevision=0;const invalidateTraining=()=>{trainingRevision++;$('#training-result').innerHTML='';};$('#training-form').addEventListener('input',invalidateTraining);$('#training-form').addEventListener('change',invalidateTraining);
-  $('#training-form').onsubmit=async event=>{event.preventDefault();const submittedRevision=trainingRevision;const file=$('#training-file').files[0];if(file.size>20*1024*1024){toast('CSV huấn luyện tối đa 20 MiB.');return;}const button=$('#training-form button'),out=$('#training-result');button.disabled=true;out.innerHTML='<p class="loading">Đang chia nhóm, huấn luyện và đối chiếu tập kiểm thử…</p>';try{const body=new FormData(event.target);if($('#training-portable-enabled').checked)body.set('domain_profile',JSON.stringify(customDomainValues('training-domain')));const r=await api('/api/training',{method:'POST',body});if(token!==version||submittedRevision!==trainingRevision)return;out.innerHTML=trainingResults(r)+panel('Dùng mô hình của bạn trên dữ liệu mới','',`<div class="actions"><button class="button" id="training-portable">Tải mô hình Ridge JSON</button><button class="button primary" id="training-use-custom" ${r.portable_ridge.domain?'':'disabled'}>Dự đoán dữ liệu mới</button></div>${r.portable_ridge.domain?'':'<p>Khai báo cấu hình trong mục “Dùng mô hình vừa học…” và huấn luyện lại để dùng dự đoán mới.</p>'}`);$('#training-portable').onclick=()=>assessmentDownload(JSON.stringify(r.portable_ridge,null,2),'application/json','ridge_portable.json');$('#training-use-custom').onclick=()=>{state('custom').portable=r.portable_ridge;location.hash='custom';};const draw=()=>{const model=$('#training-view-model').value,pin=$('#training-view-pin').value,available=[...new Set(r.predictions.filter(x=>x.battery===pin).map(x=>String(x.phase_code)))];let phase=$('#training-view-phase').value;if(!available.includes(phase)){$('#training-view-phase').value=available[0];phase=available[0];}const points=r.predictions.filter(x=>x.model===model&&x.battery===pin&&String(x.phase_code)===phase).sort((a,b)=>a.cycle-b.cycle);chart('training-plot',[series('SOH tham chiếu',points,'cycle','actual_soh'),series('SOH dự đoán',points,'cycle','predicted_soh')]);};for(const id of ['training-view-model','training-view-pin','training-view-phase'])$('#'+id).onchange=draw;draw();$('#training-download').onclick=()=>{const binary=atob(r.bundle_base64),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download='huan_luyen_pin.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};out.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){if(e.name!=='AbortError'&&token===version&&submittedRevision===trainingRevision)out.innerHTML=notice(e.message,'error');}finally{button.disabled=false;}};
+  const form = $('#training-form');
+  const demoButton = $('#training-demo');
+  const submitButton = $('button[type=submit]',form);
+  const out = $('#training-result');
+
+  async function runTraining(createBody){
+    const submittedRevision = ++trainingRevision;
+    submitButton.disabled = demoButton.disabled = true;
+    out.innerHTML = '<p class="loading">Đang huấn luyện và kiểm thử…</p>';
+    try {
+      const body = await createBody();
+      if(token!==version || submittedRevision!==trainingRevision)return;
+      const r = await api('/api/training',{method:'POST',body});
+      if(token!==version || submittedRevision!==trainingRevision)return;
+      out.innerHTML = trainingResults(r)+panel('Dùng mô hình trên dữ liệu mới','',`
+        <div class="actions">
+          <button class="button" id="training-portable">Tải Ridge JSON</button>
+          <button class="button primary" id="training-use-custom" ${r.portable_ridge.domain?'':'disabled'}>Dự đoán dữ liệu mới</button>
+        </div>
+        ${r.portable_ridge.domain?'':'<p>Để dự đoán dữ liệu mới, khai báo cấu hình trong biểu mẫu rồi huấn luyện lại.</p>'}`);
+      $('#training-portable').onclick = ()=>assessmentDownload(JSON.stringify(r.portable_ridge,null,2),'application/json','ridge_portable.json');
+      $('#training-use-custom').onclick = ()=>{
+        state('custom').portable = r.portable_ridge;
+        location.hash = 'custom';
+      };
+      const preview = $('#training-predictions');
+      preview.addEventListener('toggle',()=>{
+        const target = $('#training-predictions-table',preview);
+        if(preview.open && !target.hasChildNodes())target.innerHTML = table(r.predictions.slice(0,50),'mau_du_doan_kiem_thu');
+      });
+      const draw = ()=>{
+        const model = $('#training-view-model').value;
+        const pin = $('#training-view-pin').value;
+        const byPin = r.predictions.filter(x=>x.battery===pin && x.model===model);
+        const available = [...new Set(byPin.map(x=>String(x.phase_code)))];
+        const phaseSelect = $('#training-view-phase');
+        if(!available.includes(phaseSelect.value))phaseSelect.value = available[0];
+        const points = byPin.filter(x=>String(x.phase_code)===phaseSelect.value).sort((a,b)=>a.cycle-b.cycle);
+        chart('training-plot',[series('SOH tham chiếu',points,'cycle','actual_soh'),series('SOH dự đoán',points,'cycle','predicted_soh')]);
+      };
+      for(const id of ['training-view-model','training-view-pin','training-view-phase'])$('#'+id).onchange = draw;
+      const details = $('#training-plot').closest('details');
+      details.addEventListener('toggle',()=>{if(details.open)draw();});
+      $('#training-download').onclick = ()=>{
+        const bytes = Uint8Array.from(atob(r.bundle_base64),c=>c.charCodeAt(0));
+        assessmentDownload(bytes,'application/zip','huan_luyen_pin.zip');
+      };
+      out.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    } catch(e) {
+      if(e.name!=='AbortError' && token===version && submittedRevision===trainingRevision)out.innerHTML = notice(e.message,'error');
+    } finally {
+      submitButton.disabled = demoButton.disabled = false;
+    }
+  }
+
+  form.onsubmit = event=>{
+    event.preventDefault();
+    const file = $('#training-file').files[0];
+    if(!file)return;
+    if(file.size>20*1024*1024){toast('CSV huấn luyện tối đa 20 MiB.');return;}
+    const body = new FormData(form);
+    if($('#training-portable-enabled').checked)body.set('domain_profile',JSON.stringify(customDomainValues('training-domain')));
+    runTraining(()=>body);
+  };
+  demoButton.onclick = ()=>runTraining(async ()=>{
+    const response = await fetch('/api/download/training-template',{signal:controller.signal});
+    if(!response.ok)throw new Error('Chưa tải được CSV mẫu SDU.');
+    const body = new FormData();
+    body.set('file',await response.blob(),'mau_sdu.csv');
+    body.set('label_source','Mẫu SDU · dung lượng xả tham chiếu trên 2,4 Ah');
+    return body;
+  });
   receiveUpload('training','training-file');
 }
 async function compareCycles(initial,token){
