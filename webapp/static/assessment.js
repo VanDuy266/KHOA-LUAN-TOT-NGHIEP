@@ -201,7 +201,8 @@ async function loadHomeMetrics(token,dataset){
       ['bar-chart-line','Mô hình và mốc so sánh',data.model_count],
     ];
     if(!metrics.every(([, ,value])=>Number.isSafeInteger(value) && value>=0))throw new Error('Số liệu chưa hợp lệ.');
-    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const reducedMotion=motion.matches;
     target.innerHTML=`<dl class="battery-metric-grid">${metrics.map(([icon,label,value])=>`
       <div class="battery-metric">
         <dt><span class="battery-metric-icon" aria-hidden="true" style="--metric-icon:url('/static/icons/${icon}.svg')"></span>${label}</dt>
@@ -224,7 +225,7 @@ async function loadHomeMetrics(token,dataset){
     const start=performance.now();
     const count=now=>{
       if(!current())return;
-      const progress=Math.min(1,Math.max(0,(now-start)/860));
+      const progress=motion.matches?1:Math.min(1,Math.max(0,(now-start)/860));
       const factor=1-Math.pow(1-progress,3);
       metrics.forEach(([, ,value],index)=>{
         displays[index].textContent=fmt(Math.floor(value*factor));

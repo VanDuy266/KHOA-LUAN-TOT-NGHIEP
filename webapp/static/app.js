@@ -43,7 +43,50 @@ async function api(url, options={}){
 function header(title,subtitle,eyebrow=""){return `<div class="welcome${eyebrow==="ĐỀ TÀI KHÓA LUẬN"?" thesis-heading":""}">${eyebrow?`<div class="eyebrow">${esc(eyebrow)}</div>`:""}${pageContext[active]?`<div class="page-context">${esc(pageContext[active])}</div>`:""}<h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>`;}
 function panel(title,sub,body){return `<section class="panel"><h2>${esc(title)}</h2>${sub?`<p class="sub">${esc(sub)}</p>`:""}${body}</section>`;}
 function notice(text,kind=""){return `<div class="notice ${kind}">${esc(text)}</div>`;}
-function kpis(items){return `<div class="kpis">${items.map(x=>`<div class="kpi${x.tone?" "+esc(x.tone):""}"><div class="kpi-label">${esc(x.label)}</div><div class="kpi-value">${x.value==null?"—":typeof x.value==="number"?fmt(x.value,x.digits??3):esc(x.value)}${x.unit?` <small>${esc(x.unit)}</small>`:""}</div><small>${esc(x.detail||"")}</small></div>`).join("")}</div>`;}
+const kpiMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const kpiVisibility = new IntersectionObserver(entries => {
+  for (const {target,isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    kpiVisibility.unobserve(target);
+    if (kpiMotion.matches) continue;
+    const value = Number(target.dataset.kpiCount);
+    const digits = Number(target.dataset.kpiDigits);
+    const start = performance.now();
+    target.textContent = fmt(0,digits);
+    const frame = now => {
+      if (!target.isConnected) return;
+      const progress = kpiMotion.matches ? 1 : Math.min(1,Math.max(0,(now-start)/850));
+      target.textContent = fmt(value*(1-(1-progress)**3),digits);
+      if (progress<1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+});
+new MutationObserver(records => {
+  for (const record of records) {
+    for (const node of record.removedNodes) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        for (const display of node.querySelectorAll("[data-kpi-count]")) kpiVisibility.unobserve(display);
+      }
+    }
+    for (const node of record.addedNodes) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        for (const display of node.querySelectorAll("[data-kpi-count]")) kpiVisibility.observe(display);
+      }
+    }
+  }
+}).observe($("#content"),{childList:true,subtree:true});
+
+function kpis(items){
+  return `<div class="kpis">${items.map(x=>{
+    const digits = x.digits ?? 3;
+    const value = Number.isFinite(x.value) ? fmt(x.value,digits) : esc(x.value ?? "—");
+    const display = Number.isFinite(x.value)
+      ? `<span aria-hidden="true" data-kpi-count="${x.value}" data-kpi-digits="${digits}">${value}</span><span class="battery-metric-text">${value}</span>`
+      : value;
+    return `<div class="kpi${x.tone?" "+esc(x.tone):""}"><div class="kpi-label">${esc(x.label)}</div><div class="kpi-value">${display}${x.unit?` <small>${esc(x.unit)}</small>`:""}</div><small>${esc(x.detail||"")}</small></div>`;
+  }).join("")}</div>`;
+}
 function select(id,label,items,current,extra=""){
   return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" ${extra}>${items.map(item=>{const v=typeof item==="object"?item.value:item;const l=typeof item==="object"?item.label:item;return `<option value="${esc(v)}" ${String(v)===String(current)?"selected":""}>${esc(l)}</option>`;}).join("")}</select></div>`;
 }

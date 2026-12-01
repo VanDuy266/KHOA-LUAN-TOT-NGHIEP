@@ -1270,3 +1270,66 @@ html::-webkit-scrollbar,
 #intro-trend-plot[data-phase="second_life"] #intro-trend-fill { fill: #c978fa24; }
 .intro-cycle-label label { line-height: 1.35; }
 .intro-cycle-label button { flex-shrink: 0; }
+
+/* Shared LED treatment for navigation, titles and live metrics. */
+.intro-page,
+:root[data-theme="dark"] .app-shell {
+  --led-teal: #75ffe7;
+  --led-blue: #a9c4ff;
+}
+.app-shell {
+  --led-teal: #006e61;
+  --led-blue: #3855a8;
+}
+.battery-intro {
+  --led-teal: #75ffe7;
+  --led-blue: #a9c4ff;
+}
+
+:is(.intro-header, .intro-footer, .app-shell .topbar, .app-footer) {
+  background-image: linear-gradient(90deg, transparent, var(--led-teal), var(--led-blue), transparent);
+  background-size: 100% 2px;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+.intro-cycle-readouts.led-playback > div {
+  border-color: #79efdd;
+  box-shadow: inset 0 0 14px #50f8da24, 0 0 12px #50f8da2e;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(.intro-header, .intro-footer, .app-shell .topbar, .app-footer) {
+    background-size: 48% 2px;
+    animation: led-rail 5s ease-in-out infinite alternate;
+  }
+
+  :is(.intro-hero h1 > span, .intro-hero h1 > em, .intro-section > h2,
+      .battery-hero-copy h1, .app-shell :is(.welcome,.analysis-heading) h1,
+      .app-shell .panel > h2, .app-location strong,
+      .intro-cycle-readouts dd, [data-intro-count], .battery-metric-display, [data-kpi-count]) {
+    background-image: linear-gradient(102deg, currentColor 25%, var(--led-blue) 43%,
+      var(--led-teal) 52%, currentColor 74%);
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: led-text 5s ease-in-out infinite;
+  }
+
+  :is(.intro-cycle-readouts dd, [data-intro-count], .battery-metric-display, [data-kpi-count]) {
+    font-variant-numeric: tabular-nums;
+    animation-duration: 2.6s;
+  }
+  .intro-cycle-readouts.led-playback dd {
+    text-shadow: 0 0 12px #68ffe17a;
+  }
+}
+
+@keyframes led-rail {
+  from { background-position: left bottom; }
+  to { background-position: right bottom; }
+}
+@keyframes led-text {
+  0% { background-position: 100% 50%; }
+  65%, 100% { background-position: 0 50%; }
+}

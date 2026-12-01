@@ -238,6 +238,7 @@
         cancelAnimationFrame(animationFrame);
         plotWindow.setAttribute('width','540');
         replay.disabled = false;
+        readouts.classList.remove('led-playback');
       };
       const startPlayback = () => {
         stopPlayback();
@@ -246,6 +247,7 @@
           return;
         }
         replay.disabled = true;
+        readouts.classList.add('led-playback');
         showReading(0);
         plotWindow.setAttribute('width',String(readings[0].x+1));
         const start = performance.now();
@@ -309,7 +311,7 @@
         showReading(control.valueAsNumber);
         if (motionAllowed() && readouts.animate) {
           flash?.cancel();
-          flash = readouts.animate([{opacity:.72},{opacity:1}],{duration:260,easing:'ease-out'});
+          flash = readouts.animate([{filter:'drop-shadow(0 0 10px #73fff4aa)'},{filter:'drop-shadow(0 0 0 transparent)'}],{duration:380,easing:'ease-out'});
         }
       });
     }
