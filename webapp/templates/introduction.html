@@ -44,6 +44,7 @@
           <title id="intro-plot-title">SOH tham chiếu của pin SDU_01 theo chu kỳ xả</title>
           <desc id="intro-plot-description">Từ chu kỳ {{ chart.start }} đến {{ chart.end }}. SOH ở chu kỳ cuối là {{ chart.last_soh }} phần trăm.</desc>
           <defs>
+            <clipPath id="intro-trend-window"><rect id="intro-trend-window-rect" width="540" height="246"/></clipPath>
             <linearGradient id="intro-trend-line"><stop stop-color="#64e0d0"/><stop offset="1" stop-color="#86a8ff"/></linearGradient>
             <linearGradient id="intro-trend-area" x2="0" y2="1"><stop stop-color="#46cee1" stop-opacity=".30"/><stop offset="1" stop-color="#46cee1" stop-opacity=".02"/></linearGradient>
           </defs>
@@ -51,15 +52,20 @@
           <line class="intro-plot-grid" x1="48" x2="518" y1="{{ y }}" y2="{{ y }}"/>
           <text x="39" y="{{ y + 4 }}" text-anchor="end">{{ label }}%</text>
           {% endfor %}
-          <polygon points="48,209 {{ chart.points }} 518,209" fill="url(#intro-trend-area)"/>
-          <polyline class="intro-trend-line" pathLength="1" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
+          <g clip-path="url(#intro-trend-window)">
+            <polygon points="48,209 {{ chart.points }} 518,209" fill="url(#intro-trend-area)"/>
+            <polyline class="intro-trend-line" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
+          </g>
           <line id="intro-cycle-guide" x1="518" x2="518" y1="{{ chart.last_y }}" y2="209" stroke="#a5fbe0" stroke-opacity=".6" stroke-dasharray="4 4"/>
           <circle class="intro-trend-pulse" id="intro-cycle-pulse" cx="518" cy="{{ chart.last_y }}" r="9" fill="none" stroke="#a5fbe0"/>
           <circle id="intro-cycle-dot" cx="518" cy="{{ chart.last_y }}" r="5" fill="#e7ffff" stroke="#56dbed" stroke-width="2"/>
           <text x="48" y="232">{{ chart.start }}</text><text x="283" y="232" text-anchor="middle">Chu kỳ xả</text><text x="518" y="232" text-anchor="end">{{ chart.end }}</text>
         </svg>
         <div class="intro-cycle-controls" id="intro-cycle-controls" hidden>
-          <label for="intro-cycle">Chọn chu kỳ xả</label>
+          <div class="intro-cycle-label">
+            <label for="intro-cycle">Chọn chu kỳ xả</label>
+            <button id="intro-trend-replay" class="button small" type="button">Phát lại biểu đồ</button>
+          </div>
           <input id="intro-cycle" type="range" min="0" max="{{ chart.samples|length - 1 }}" value="{{ chart.samples|length - 1 }}" step="1"
              aria-valuetext="Chu kỳ {{ chart.end }}, SOH {{ chart.last_soh }} phần trăm">
         </div>
@@ -120,7 +126,7 @@
       </div>
     </section>
   </main>
-  <footer class="intro-footer"><strong>Vincent D</strong><div>Nguyễn Văn Duy · Trường Đại học Nguyễn Tất Thành<br>Giảng viên hướng dẫn: ThS. Vương Xuân Chí</div><a href="{{ url_for('home') }}#profile">Thông tin đề tài</a></footer>
+  <footer class="intro-footer"><strong>Vincent D</strong><div>Trường Đại học Nguyễn Tất Thành<br>Giảng viên hướng dẫn: ThS. Vương Xuân Chí<br>Sinh viên thực hiện: Nguyễn Văn Duy</div><a href="{{ url_for('home') }}#profile">Thông tin đề tài</a></footer>
   <script>
     const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
     const video = document.getElementById('intro-led-video');
@@ -128,6 +134,7 @@
     const integer = new Intl.NumberFormat('vi-VN');
     const decimal = new Intl.NumberFormat('vi-VN',{minimumFractionDigits:3,maximumFractionDigits:3});
     let heroVisible = true;
+    let playTrend = () => {};
     const motionAllowed = () => !motionPreference.matches;
     const syncVideo = () => {
       if (!motionAllowed() || !heroVisible || document.hidden) {
@@ -140,6 +147,7 @@
     video.addEventListener('playing', () => video.classList.add('intro-video-ready'));
     const syncMotion = () => {
       document.body.classList.toggle('intro-motion-off', !motionAllowed());
+      document.getElementById('intro-trend-replay')?.toggleAttribute('hidden', !motionAllowed());
       syncVideo();
     };
     motionPreference.addEventListener('change',syncMotion);
@@ -157,6 +165,7 @@
           observer.unobserve(target);
           if (!motionAllowed()) continue;
           target.classList.add('intro-revealed');
+          if (target.classList.contains('intro-trend')) playTrend();
           const values = [...target.querySelectorAll('[data-intro-count]')];
           if (!values.length) continue;
           const start = performance.now();
@@ -184,13 +193,21 @@
       const guide = document.getElementById('intro-cycle-guide');
       const battery = document.querySelector('.intro-energy-mark');
       const readouts = document.querySelector('.intro-cycle-readouts');
-      let flash;
+      const replay = document.getElementById('intro-trend-replay');
+      const plotWindow = document.getElementById('intro-trend-window-rect');
+      const numberOutput = document.getElementById('intro-cycle-number');
+      const sohOutput = document.getElementById('intro-cycle-soh');
+      const capacityOutput = document.getElementById('intro-cycle-capacity');
+      const lastIndex = readings.length - 1;
+      let flash, animationFrame;
+      let hasInteracted = false;
       document.getElementById('intro-cycle-controls').hidden = false;
-      control.addEventListener('input', () => {
-        const reading = readings[control.valueAsNumber];
-        document.getElementById('intro-cycle-number').textContent = integer.format(reading.cycle);
-        document.getElementById('intro-cycle-soh').textContent = percent.format(reading.soh) + '%';
-        document.getElementById('intro-cycle-capacity').textContent = decimal.format(reading.capacity) + ' Ah';
+      const showReading = index => {
+        const reading = readings[index];
+        control.value = String(index);
+        numberOutput.textContent = integer.format(reading.cycle);
+        sohOutput.textContent = percent.format(reading.soh) + '%';
+        capacityOutput.textContent = decimal.format(reading.capacity) + ' Ah';
         control.setAttribute('aria-valuetext','Chu kỳ ' + reading.cycle + ', SOH ' + percent.format(reading.soh) + ' phần trăm');
         for (const point of [marker,halo]) {
           point.setAttribute('cx',reading.x);
@@ -200,6 +217,49 @@
         guide.setAttribute('x2',reading.x);
         guide.setAttribute('y1',reading.y);
         battery.style.setProperty('--intro-charge',Math.max(0,Math.min(100,reading.soh))+'%');
+      };
+      const stopPlayback = () => {
+        cancelAnimationFrame(animationFrame);
+        plotWindow.setAttribute('width','540');
+        replay.disabled = false;
+      };
+      const startPlayback = () => {
+        stopPlayback();
+        if (!motionAllowed()) {
+          showReading(lastIndex);
+          return;
+        }
+        replay.disabled = true;
+        showReading(0);
+        plotWindow.setAttribute('width',String(readings[0].x+1));
+        const start = performance.now();
+        let displayed = 0;
+        const frame = now => {
+          const progress = motionAllowed() ? Math.min(1, Math.max(0,(now-start)/3800)) : 1;
+          const index = Math.floor(progress*lastIndex);
+          if (index!==displayed) {
+            displayed=index;
+            showReading(index);
+            plotWindow.setAttribute('width',String(readings[index].x+1));
+          }
+          if (progress<1) animationFrame=requestAnimationFrame(frame);
+          else stopPlayback();
+        };
+        animationFrame=requestAnimationFrame(frame);
+      };
+      playTrend = () => { if (!hasInteracted) startPlayback(); };
+      replay.onclick = () => { hasInteracted=true; startPlayback(); };
+      const takeControl = () => {
+        hasInteracted=true;
+        stopPlayback();
+      };
+      control.addEventListener('pointerdown',takeControl);
+      control.addEventListener('keydown',event => {
+        if (['Home','End','PageUp','PageDown','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))takeControl();
+      });
+      control.addEventListener('input', () => {
+        takeControl();
+        showReading(control.valueAsNumber);
         if (motionAllowed() && readouts.animate) {
           flash?.cancel();
           flash = readouts.animate([{opacity:.72},{opacity:1}],{duration:260,easing:'ease-out'});

@@ -38,7 +38,13 @@
 <div class="student"><strong>Nguyễn Văn Duy</strong><span>MSSV 2311553949 · Khoa Học Dữ Liệu</span></div>
 </aside>
 <div class="workspace">
-<header class="topbar"><div><strong>Vincent D</strong><span id="breadcrumb">Phân tích pin</span></div><button id="theme" class="icon-button" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối"><img src="/static/icons/moon.svg" alt=""></button></header>
+<header class="topbar">
+  <div class="app-location"><strong>Vincent D</strong><span id="breadcrumb">Phân tích pin</span></div>
+  <div class="app-topbar-actions">
+    <a class="button app-intro-link" href="{{ url_for('introduction') }}">Về trang giới thiệu</a>
+    <button id="theme" class="icon-button" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối"><img src="/static/icons/moon.svg" alt=""></button>
+  </div>
+</header>
 <main id="content" tabindex="-1"><h1>Phân tích pin</h1><p class="loading" role="status">Đang tải…</p></main>
 <footer class="app-footer"><span>Vincent D · Nguyễn Văn Duy</span><span id="release-badge" class="app-version">V{{ app_version }}</span></footer>
 </div>

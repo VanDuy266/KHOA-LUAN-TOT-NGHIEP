@@ -945,8 +945,6 @@ html::-webkit-scrollbar,
   .intro-flow { grid-template-columns: minmax(0,1fr); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .intro-trend-line { animation: none; }
-  .intro-trend.intro-revealed .intro-trend-line { animation: intro-draw-trend 1.35s ease-out backwards; }
   .intro-section.intro-revealed { animation: dashboard-rise .48s ease-out backwards; }
   .intro-flow li { border-inline-start: 3px solid var(--accent); }
   .intro-revealed .intro-flow li { animation: dashboard-rise .42s ease-out backwards; }
@@ -1181,4 +1179,52 @@ html::-webkit-scrollbar,
   .intro-hero-copy > p { margin-top: 14px; }
   .intro-hero h1 > span,
   .intro-hero h1 > em { text-wrap: wrap; }
+}
+
+.app-location,
+.app-topbar-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.app-location {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.app-location #breadcrumb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-topbar-actions {
+  flex-shrink: 0;
+  gap: 8px;
+  margin-inline-start: 12px;
+}
+.app-intro-link {
+  padding: 5px 10px;
+  font-size: .875rem;
+}
+.app-intro-link::before {
+  content: "←" / "";
+}
+@media (max-width: 480px) {
+  .app-location #breadcrumb { display: none; }
+}
+
+.intro-cycle-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.intro-cycle-label .button {
+  border-color: #81deed58;
+  background: #19354b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro-hero-copy h1 > span,
+  .intro-hero-copy h1 > em {
+    animation: dashboard-rise .58s ease-out backwards;
+  }
+  .intro-hero-copy h1 > em { animation-delay: 110ms; }
 }
