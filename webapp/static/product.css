@@ -981,12 +981,6 @@ html::-webkit-scrollbar,
   mask-image: radial-gradient(ellipse at 65% 50%,black 25%,transparent 76%);
 }
 .intro-led-background .intro-video-ready { opacity: .63; }
-.intro-motion-toggle {
-  position: absolute;
-  inset: auto 0 4px auto;
-  font-size: .85rem;
-  background: #0c2037;
-}
 .intro-trend {
   position: relative;
   isolation: isolate;
@@ -1007,9 +1001,6 @@ html::-webkit-scrollbar,
 .intro-motion-off .intro-tools > a {
   transition: none;
   transform: none;
-}
-@media (max-width: 760px) {
-  .intro-motion-toggle { position: static; justify-self: end; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .intro-page:not(.intro-motion-off) .intro-trend::before {
@@ -1047,21 +1038,14 @@ html::-webkit-scrollbar,
   mask-composite: exclude;
 }
 .intro-energy-mark {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: max-content;
+  position: relative;
+  width: 77px;
+  height: 21px;
   margin-bottom: 9px;
   padding: 4px;
   border: 1px solid #5eaaa8;
   border-radius: 6px;
-}
-.intro-energy-mark i {
-  width: 11px;
-  height: 12px;
-  border-radius: 2px;
-  background: #8bf8d9;
-  box-shadow: 0 0 9px #71f5e59c;
+  background: #102640;
 }
 .intro-trend-pulse {
   transform-box: fill-box;
@@ -1094,17 +1078,78 @@ html::-webkit-scrollbar,
   .intro-page:not(.intro-motion-off) .intro-trend.intro-revealed .intro-led-track {
     animation: intro-led-travel 4.6s ease-in-out infinite alternate;
   }
-  .intro-page:not(.intro-motion-off) .intro-revealed .intro-energy-mark i {
-    animation: intro-energy-charge 2.6s ease-in-out infinite;
-  }
-  .intro-energy-mark i:nth-child(2) { animation-delay: 130ms !important; }
-  .intro-energy-mark i:nth-child(3) { animation-delay: 260ms !important; }
-  .intro-energy-mark i:nth-child(4) { animation-delay: 390ms !important; }
-  .intro-energy-mark i:nth-child(5) { animation-delay: 520ms !important; }
   .intro-page:not(.intro-motion-off) .intro-revealed .intro-trend-pulse {
     animation: intro-point-pulse 2.4s ease-out infinite;
   }
 }
 @keyframes intro-led-travel { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-@keyframes intro-energy-charge { 0%,100% { opacity: .38; } 35%,68% { opacity: 1; } }
 @keyframes intro-point-pulse { from { opacity: .72; transform: scale(.7); } to { opacity: 0; transform: scale(1.7); } }
+
+.intro-energy-mark::after {
+  position: absolute;
+  content: "";
+  inset: 5px -4px 5px auto;
+  width: 3px;
+  background: #87d0d0;
+  border-radius: 0 2px 2px 0;
+}
+.intro-energy-mark span {
+  display: block;
+  width: var(--intro-charge);
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg,#48bde8,#a9ffe5);
+  mask: repeating-linear-gradient(90deg,#000 0 10px,transparent 10px 13px);
+  filter: drop-shadow(0 0 4px #77f9eb);
+}
+.intro-cycle-controls {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px 13px;
+}
+.intro-cycle-controls label { color: var(--muted); font-size: .9rem; }
+.intro-cycle-controls input {
+  width: 100%;
+  padding: 0;
+  accent-color: #9bf9e2;
+  cursor: pointer;
+}
+.intro-cycle-readouts {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+  margin: 0;
+}
+.intro-cycle-readouts > div {
+  padding: 8px;
+  border: 1px solid #83cbd43d;
+  border-radius: 8px;
+  background: #10223c;
+}
+.intro-cycle-readouts dt {
+  color: #b9cbe2;
+  font-size: clamp(.72rem,1.3vw,.88rem);
+}
+.intro-cycle-readouts dd {
+  margin: 2px 0 0;
+  color: #a5fbe0;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.intro-aurora {
+  position: absolute;
+  inset: -30% -11%;
+  opacity: .65;
+  background: radial-gradient(ellipse at 65% 48%,#43dacf45,transparent 37%),radial-gradient(ellipse at 34% 72%,#5269f04a,transparent 42%);
+  mix-blend-mode: screen;
+}
+.intro-motion-off .intro-aurora { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .intro-page:not(.intro-motion-off) .intro-aurora { animation: intro-aurora-shift 5s ease-in-out both; }
+  .intro-page:not(.intro-motion-off) .intro-energy-mark span { transition: width .22s ease-out; }
+}
+@keyframes intro-aurora-shift {
+  0% { opacity: .35; transform: translate(-6%,4%) scale(.9); }
+  55% { opacity: .82; transform: translate(4%,-3%) scale(1.06); }
+  100% { opacity: .65; transform: none; }
+}

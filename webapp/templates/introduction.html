@@ -17,12 +17,13 @@
     <div class="intro-nav" role="navigation" aria-label="Điều hướng giới thiệu">
       <a class="intro-section-link" href="#quy-trinh">Quy trình</a>
       <a class="intro-section-link" href="#video-demo">Video demo</a>
-      <a class="button intro-back" id="intro-back" href="{{ url_for('home') }}"><span aria-hidden="true">←</span> Quay lại ứng dụng</a>
+      <a class="button intro-back" id="intro-back" href="{{ url_for('home') }}">Mở ứng dụng <span aria-hidden="true">→</span></a>
     </div>
   </header>
   <main class="intro-main" id="intro-content">
     <section class="intro-hero" aria-labelledby="intro-title">
       <div class="intro-led-background" aria-hidden="true">
+        <div class="intro-aurora"></div>
         <video id="intro-led-video" muted loop playsinline preload="none" tabindex="-1"
           data-src="{{ url_for('static',filename='intro-led.mp4') }}?v={{ version }}"></video>
       </div>
@@ -30,14 +31,14 @@
         <h1 id="intro-title">Từ dữ liệu đo đến <em>sức khỏe pin.</em></h1>
         <p>Vincent D giúp bạn xem pin xe điện còn giữ được bao nhiêu dung lượng, so sánh mô hình SOH và xuất báo cáo từ dữ liệu đã phân tích.</p>
         <div class="actions">
-          <a class="button primary" href="{{ url_for('home') }}">Vào hệ thống <span aria-hidden="true">→</span></a>
+          <a class="button primary" href="{{ url_for('home') }}#check">Phân tích pin của bạn <span aria-hidden="true">→</span></a>
           <a class="intro-hero-link" href="#video-demo">Xem video demo <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       {% if chart %}
       <figure class="intro-scoreboard intro-trend" data-intro-reveal>
         <div class="intro-led-track" aria-hidden="true"></div>
-        <div class="intro-energy-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="intro-energy-mark" aria-hidden="true" style="--intro-charge:{{ chart.samples[-1].soh }}%"><span></span></div>
         <figcaption><strong>SOH theo chu kỳ xả</strong><span>SDU_01 · Giai đoạn đầu</span></figcaption>
         <svg viewBox="0 0 540 246" role="img" aria-labelledby="intro-plot-title intro-plot-description">
           <title id="intro-plot-title">SOH tham chiếu của pin SDU_01 theo chu kỳ xả</title>
@@ -52,14 +53,24 @@
           {% endfor %}
           <polygon points="48,209 {{ chart.points }} 518,209" fill="url(#intro-trend-area)"/>
           <polyline class="intro-trend-line" pathLength="1" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
-          <circle class="intro-trend-pulse" cx="518" cy="{{ chart.last_y }}" r="9" fill="none" stroke="#a5fbe0"/>
-          <circle cx="518" cy="{{ chart.last_y }}" r="5" fill="#a5fbe0" stroke="#11233f" stroke-width="2"/>
+          <line id="intro-cycle-guide" x1="518" x2="518" y1="{{ chart.last_y }}" y2="209" stroke="#a5fbe0" stroke-opacity=".6" stroke-dasharray="4 4"/>
+          <circle class="intro-trend-pulse" id="intro-cycle-pulse" cx="518" cy="{{ chart.last_y }}" r="9" fill="none" stroke="#a5fbe0"/>
+          <circle id="intro-cycle-dot" cx="518" cy="{{ chart.last_y }}" r="5" fill="#a5fbe0" stroke="#11233f" stroke-width="2"/>
           <text x="48" y="232">{{ chart.start }}</text><text x="283" y="232" text-anchor="middle">Chu kỳ xả</text><text x="518" y="232" text-anchor="end">{{ chart.end }}</text>
         </svg>
-        <div class="intro-trend-caption"><span>SOH tham chiếu từ dung lượng xả SDU</span><strong>{{ chart.last_soh }}% <small>ở chu kỳ cuối</small></strong></div>
+        <div class="intro-cycle-controls" id="intro-cycle-controls" hidden>
+          <label for="intro-cycle">Chọn chu kỳ xả</label>
+          <input id="intro-cycle" type="range" min="0" max="{{ chart.samples|length - 1 }}" value="{{ chart.samples|length - 1 }}" step="1"
+             aria-valuetext="Chu kỳ {{ chart.end }}, SOH {{ chart.last_soh }} phần trăm">
+        </div>
+        <dl class="intro-cycle-readouts">
+          <div><dt>Chu kỳ</dt><dd id="intro-cycle-number">{{ chart.end }}</dd></div>
+          <div><dt>SOH tham chiếu</dt><dd id="intro-cycle-soh">{{ chart.last_soh }}%</dd></div>
+          <div><dt>Dung lượng xả đo</dt><dd id="intro-cycle-capacity">{{ chart.last_capacity }} Ah</dd></div>
+        </dl>
+        <script type="application/json" id="intro-cycle-data">{{ chart.samples|tojson }}</script>
       </figure>
       {% endif %}
-      <button class="button intro-motion-toggle" id="intro-motion-toggle" type="button" hidden>Tạm dừng hiệu ứng</button>
     </section>
     <section class="intro-section" data-intro-reveal id="du-lieu" aria-labelledby="intro-data-title">
       <h2 id="intro-data-title">Dữ liệu nghiên cứu</h2>
@@ -112,14 +123,12 @@
   <footer class="intro-footer"><strong>Vincent D</strong><span>Nguyễn Văn Duy · Trường Đại học Nguyễn Tất Thành</span><a href="{{ url_for('home') }}#profile">Thông tin đề tài</a></footer>
   <script>
     const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-    const motionToggle = document.getElementById('intro-motion-toggle');
     const video = document.getElementById('intro-led-video');
     const effects = document.querySelectorAll('[data-intro-reveal]');
     const integer = new Intl.NumberFormat('vi-VN');
     const decimal = new Intl.NumberFormat('vi-VN',{minimumFractionDigits:3,maximumFractionDigits:3});
-    let manuallyPaused = false;
     let heroVisible = true;
-    const motionAllowed = () => !motionPreference.matches && !manuallyPaused;
+    const motionAllowed = () => !motionPreference.matches;
     const syncVideo = () => {
       if (!motionAllowed() || !heroVisible || document.hidden) {
         video.pause();
@@ -130,16 +139,9 @@
     };
     video.addEventListener('playing', () => video.classList.add('intro-video-ready'));
     const syncMotion = () => {
-      const allowed = motionAllowed();
-      document.body.classList.toggle('intro-motion-off', !allowed);
-      motionToggle.hidden = motionPreference.matches;
-      motionToggle.textContent = allowed ? 'Tạm dừng hiệu ứng' : 'Bật hiệu ứng';
+      document.body.classList.toggle('intro-motion-off', !motionAllowed());
       syncVideo();
     };
-    motionToggle.addEventListener('click', () => {
-      manuallyPaused = !manuallyPaused;
-      syncMotion();
-    });
     motionPreference.addEventListener('change',syncMotion);
     document.addEventListener('visibilitychange',syncVideo);
 
@@ -171,6 +173,32 @@
         }
       },{threshold:0.1});
       effects.forEach(section => observer.observe(section));
+    }
+    const cycleData = document.getElementById('intro-cycle-data');
+    if (cycleData) {
+      const readings = JSON.parse(cycleData.textContent);
+      const control = document.getElementById('intro-cycle');
+      const percent = new Intl.NumberFormat('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const marker = document.getElementById('intro-cycle-dot');
+      const halo = document.getElementById('intro-cycle-pulse');
+      const guide = document.getElementById('intro-cycle-guide');
+      const battery = document.querySelector('.intro-energy-mark');
+      document.getElementById('intro-cycle-controls').hidden = false;
+      control.addEventListener('input', () => {
+        const reading = readings[control.valueAsNumber];
+        document.getElementById('intro-cycle-number').textContent = integer.format(reading.cycle);
+        document.getElementById('intro-cycle-soh').textContent = percent.format(reading.soh) + '%';
+        document.getElementById('intro-cycle-capacity').textContent = decimal.format(reading.capacity) + ' Ah';
+        control.setAttribute('aria-valuetext','Chu kỳ ' + reading.cycle + ', SOH ' + percent.format(reading.soh) + ' phần trăm');
+        for (const point of [marker,halo]) {
+          point.setAttribute('cx',reading.x);
+          point.setAttribute('cy',reading.y);
+        }
+        guide.setAttribute('x1',reading.x);
+        guide.setAttribute('x2',reading.x);
+        guide.setAttribute('y1',reading.y);
+        battery.style.setProperty('--intro-charge',Math.max(0,Math.min(100,reading.soh))+'%');
+      });
     }
     syncMotion();
   </script>

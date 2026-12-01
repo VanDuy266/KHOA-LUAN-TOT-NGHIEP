@@ -163,7 +163,7 @@ def introduction():
         best = min(benchmarks[source]["rows"], key=lambda row: row["macro_mae"])
         scores.append((label, MODEL_NAMES.get(best["model"], best["model"]), f'{best["macro_mae"]:.3f}'.replace(".", ",")))
     data = table("reports/features.csv")
-    sample = data.loc[(data.battery == "SDU_01") & (data.phase == "primary"), ["cycle", "soh_pct"]]
+    sample = data.loc[(data.battery == "SDU_01") & (data.phase == "primary"), ["cycle", "soh_pct", "capacity_ah"]]
     sample = sample.dropna().sort_values("cycle")
     chart = None
     if len(sample) >= 2 and sample.cycle.iloc[-1] > sample.cycle.iloc[0]:
@@ -171,17 +171,24 @@ def introduction():
         low = math.floor(sample.soh_pct.min() / 10) * 10
         high = max(low + 10, math.ceil(sample.soh_pct.max() / 10) * 10)
         points = [
-            (48 + (row.cycle - start) / (end - start) * 470,
-             209 - (row.soh_pct - low) / (high - low) * 183)
-            for row in downsample(sample, 170).itertuples()
+            {
+                "x": round(48 + (row.cycle - start) / (end - start) * 470, 2),
+                "y": round(209 - (row.soh_pct - low) / (high - low) * 183, 2),
+                "cycle": int(row.cycle),
+                "soh": round(row.soh_pct, 2),
+                "capacity": round(row.capacity_ah, 3),
+            }
+            for row in sample.itertuples()
         ]
         chart = {
-            "points": " ".join(f"{x:.2f},{y:.2f}" for x, y in points),
+            "points": " ".join(f'{point["x"]},{point["y"]}' for point in points),
+            "samples": points,
             "ticks": [(value, 209 - (value - low) / (high - low) * 183) for value in range(low, high + 1, 10)],
             "start": start,
             "end": end,
-            "last_y": round(points[-1][1], 2),
-            "last_soh": f"{sample.soh_pct.iloc[-1]:.1f}".replace(".", ","),
+            "last_y": points[-1]["y"],
+            "last_soh": f'{points[-1]["soh"]:.2f}'.replace(".", ","),
+            "last_capacity": f'{points[-1]["capacity"]:.3f}'.replace(".", ","),
         }
     return render_template("introduction.html", version=frontend_version(), metrics=metrics, scores=scores, chart=chart)
 
