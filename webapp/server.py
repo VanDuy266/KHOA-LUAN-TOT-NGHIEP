@@ -126,6 +126,15 @@ def headers(response):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+        if (request.method == "GET" and response.status_code == 200 and response.is_json
+                and (response.content_length or 0) >= 2048 and "Content-Encoding" not in response.headers):
+            response.vary.add("Accept-Encoding")
+            if request.accept_encodings["gzip"] > 0:
+                response.set_data(gzip.compress(response.get_data(), compresslevel=3, mtime=0))
+                response.headers["Content-Encoding"] = "gzip"
+    elif (request.path.startswith("/static/") and request.args.get("v") == frontend_version()
+            and response.status_code in {200, 206, 304}):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif request.path in {"/", "/gioi-thieu"}:
         response.headers["Cache-Control"] = "no-cache"
     return response
@@ -144,7 +153,8 @@ def errors(error):
 
 @app.get("/")
 def home():
-    return render_template("index.html", title=TITLE, version=frontend_version(), app_version=APP_VERSION)
+    return render_template("index.html", title=TITLE, version=frontend_version(), app_version=APP_VERSION,
+                           home_metrics={source: overview_summary(source) for source in ("SDU", "BMS")})
 
 
 @app.get("/gioi-thieu")
@@ -200,11 +210,13 @@ def introduction():
                            chart=chart, charts=charts)
 
 
+@lru_cache(maxsize=1)
 def frontend_version():
     return hashlib.sha256(b"".join((ROOT / name).read_bytes() for name in (
         "webapp/static/app.js", "webapp/static/assessment.js", "webapp/static/app.css",
         "webapp/static/workbench.js", "webapp/static/product.css", "webapp/templates/index.html",
-        "webapp/templates/introduction.html"))).hexdigest()[:12]
+        "webapp/templates/introduction.html", "webapp/static/intro-led.mp4",
+        "webapp/static/intro-demo.mp4", "webapp/static/intro-demo.webp"))).hexdigest()[:12]
 
 
 @app.get("/healthz")
@@ -226,28 +238,36 @@ def logo():
     return send_file(ROOT / "app/assets/vincent-d-logo-avatar.png", mimetype="image/png", max_age=86400)
 
 
-@app.get("/api/overview")
-def overview():
-    source = "BMS" if request.args.get("dataset") == "BMS" else "SDU"
+@lru_cache(maxsize=2)
+def overview_summary(source):
     benchmarks = metadata("reports/thesis_audit/ui_benchmarks.json")[source]["rows"]
     leader = min(benchmarks, key=lambda row: row["macro_mae"])
     highlight = {key: leader[key] for key in ("model", "macro_mae", "folds")}
     if source == "BMS":
-        summary = metadata("reports/bms/dataset_summary.json")
-        return reply(dataset=summary, model_count=len(benchmarks), highlight=highlight)
+        return dict(dataset=metadata("reports/bms/dataset_summary.json"),
+                    model_count=len(benchmarks), highlight=highlight)
+    return dict(dataset=metadata("reports/dataset_summary.json"),
+                model_count=len(evaluation_metrics()), highlight=highlight)
+
+
+@app.get("/api/overview")
+def overview():
+    source = "BMS" if request.args.get("dataset") == "BMS" else "SDU"
+    summary = overview_summary(source)
+    if source == "BMS":
+        return reply(**summary)
     data = table("reports/features.csv")
     phase = stage()
     selected = data[data.phase == phase]
     stats = selected.groupby("battery").agg(cycles=("cycle", "count"), soh_min=("soh_pct", "min"), soh_max=("soh_pct", "max")).reset_index()
     metrics = evaluation_metrics()
     best = metrics.sort_values("mae").iloc[0]
-    return reply(dataset=metadata("reports/dataset_summary.json"), phase=phase, phases=PHASES,
+    return reply(**summary, phase=phase, phases=PHASES,
         batteries=sorted(selected.battery.unique()), stats=stats,
         kpis=[dict(label="Pin thử nghiệm", value=int(data.battery.nunique()), detail="Cell SDU · NMC(532)/graphite"),
               dict(label="Chu kỳ xả", value=len(data), detail="Hai giai đoạn sử dụng"),
               dict(label="SOH trung vị", value=round(float(data.soh_pct.median()),2), unit="%", detail="Dung lượng xả / 2,4 Ah"),
-              dict(label="MAE · " + MODEL_NAMES.get(best.model, best.model), value=round(float(best.mae),3), detail="Điểm % SOH · kiểm thử giữ riêng pin")],
-        model_count=len(metrics), highlight=highlight)
+              dict(label="MAE · " + MODEL_NAMES.get(best.model, best.model), value=round(float(best.mae),3), detail="Điểm % SOH · kiểm thử giữ riêng pin")])
 
 
 @app.get("/api/trends")

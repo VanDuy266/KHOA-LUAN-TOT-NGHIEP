@@ -186,16 +186,14 @@ function assessmentHome(token){
   for(const button of document.querySelectorAll('[data-start-task]'))button.onclick=()=>{state('check').entryTask=button.dataset.startTask;location.hash='check';};
   $('#battery-demo').onclick=()=>{state('check').sampleTask='sdu';state('check').runSample=true;location.hash='check';};
 }
-async function loadHomeMetrics(token,dataset){
+function loadHomeMetrics(token,dataset){
   const target=$('#battery-overview-metrics');
   const request=Number(target.dataset.request||0)+1;
   target.dataset.request=String(request);
   const current=()=>token===version && target.dataset.request===String(request);
-  target.setAttribute('aria-busy','true');
-  target.innerHTML='<p role="status">Đang tải số liệu…</p>';
   try{
     const isBms=dataset==='BMS';
-    const data=await api(isBms?'/api/overview?dataset=BMS':'/api/overview');
+    const data=JSON.parse($('#home-metrics').textContent)[dataset];
     if(!current())return;
     const metrics=[
       ['battery-half',isBms?'Xe trong dữ liệu':'Tế bào pin',isBms?data.dataset.vehicles:data.dataset.battery_count],
@@ -238,8 +236,7 @@ async function loadHomeMetrics(token,dataset){
     requestAnimationFrame(count);
   }catch(error){
     if(error.name==='AbortError'||!current())return;
-    target.innerHTML='<p role="status">Chưa tải được số liệu.</p><button class="button" type="button" id="battery-overview-retry">Thử lại</button>';
-    $('#battery-overview-retry',target).onclick=()=>loadHomeMetrics(token,dataset);
+    target.innerHTML='<p role="status">Chưa đọc được số liệu. Hãy tải lại trang.</p>';
   }finally{
     if(current())target.setAttribute('aria-busy','false');
   }

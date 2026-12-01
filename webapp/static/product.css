@@ -1073,10 +1073,10 @@ html::-webkit-scrollbar,
 }
 @media (prefers-reduced-motion: no-preference) {
   .intro-page:not(.intro-motion-off) .intro-trend.intro-revealed .intro-led-track {
-    animation: intro-led-travel 5s linear infinite;
+    animation: intro-led-travel 5s linear 2;
   }
   .intro-page:not(.intro-motion-off) .intro-revealed .intro-trend-pulse {
-    animation: intro-point-pulse 2.4s ease-out infinite;
+    animation: intro-point-pulse 2.4s ease-out 2;
   }
 }
 @keyframes intro-led-travel { to { --intro-led-angle: 382deg; } }
@@ -1303,7 +1303,7 @@ html::-webkit-scrollbar,
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   :is(.intro-header, .intro-footer, .app-shell .topbar, .app-footer) {
     background-size: 48% 2px;
-    animation: led-rail 5s ease-in-out infinite alternate;
+    animation: led-rail 5s ease-in-out 2 alternate;
   }
 
   :is(.intro-hero h1 > span, .intro-hero h1 > em, .intro-section > h2,
@@ -1315,7 +1315,7 @@ html::-webkit-scrollbar,
     background-size: 220% 100%;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: led-text 5s ease-in-out infinite;
+    animation: led-text 5s ease-in-out 1;
   }
 
   :is(.intro-cycle-readouts dd, [data-intro-count], .battery-metric-display, [data-kpi-count]) {
@@ -1379,17 +1379,17 @@ html::-webkit-scrollbar,
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :is(.intro-page, .app-page)::after { animation: led-frame-travel 4s ease-in-out infinite alternate; }
+  :is(.intro-page, .app-page)::after { animation: led-frame-travel 4s ease-in-out 3 alternate; }
 
   :is(.intro-section, .app-shell .panel, .assessment-card, .app-shell .kpi,
       .intro-tools > a, .intro-cycle-readouts > div)::after {
-    animation: led-rail 3.4s ease-in-out infinite alternate;
+    animation: led-rail 3.4s ease-in-out 2 alternate;
   }
 
   .battery-metric::before {
     background-size: 225% 100%;
     background-image: linear-gradient(90deg,#137c87,#40c8bf,#d2fffa,#6f9eff,#137c87);
-    animation: led-text 3s ease-in-out infinite;
+    animation: led-text 3s ease-in-out 2;
   }
 
   .battery-metric:nth-child(even)::before { animation-delay: -1.4s; }
