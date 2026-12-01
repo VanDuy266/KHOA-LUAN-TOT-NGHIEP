@@ -7,7 +7,7 @@ function fmt(n, digits=0){
   if(!numberFormats.has(digits))numberFormats.set(digits,new Intl.NumberFormat("vi-VN",{maximumFractionDigits:digits}));
   return numberFormats.get(digits).format(Number(n));
 }
-const pages = {custom:"Mô hình riêng",guide:"Định dạng dữ liệu",history:"Lịch sử",training:"Huấn luyện thử",profile:"Thông tin đề tài",overview:"Sức khỏe pin xe điện",check:"Phân tích pin",mapping:"Dữ liệu pin bên ngoài",forecast:"Dự đoán SOH · SDU",bms:"Dự đoán SOH · BAIC",capacity:"Tính SOH từ dung lượng đo",health:"Xu hướng dung lượng",fault:"Dấu hiệu lỗi",evaluation:"So sánh mô hình",demo:"Kiểm thử pin giữ riêng"};
+const pages = {defense:"Trình chiếu bảo vệ",custom:"Mô hình riêng",guide:"Định dạng dữ liệu",history:"Lịch sử",training:"Huấn luyện thử",profile:"Thông tin đề tài",overview:"Sức khỏe pin xe điện",check:"Phân tích pin",mapping:"Dữ liệu pin bên ngoài",forecast:"Dự đoán SOH · SDU",bms:"Dự đoán SOH · BAIC",capacity:"Tính SOH từ dung lượng đo",health:"Xu hướng dung lượng",fault:"Dấu hiệu lỗi",evaluation:"So sánh mô hình",demo:"Kiểm thử pin giữ riêng"};
 const pageContext={check:"Chọn dữ liệu phù hợp với phép phân tích",forecast:"PHẦN CHÍNH · SDU · tế bào pin 2,4 Ah",explorer:"PHẦN CHÍNH · SDU · tín hiệu và SOH tham chiếu",demo:"KIỂM CHỨNG SOH · pin SDU_01 chưa tham gia học",evaluation:"KIỂM CHỨNG SOH · SDU và BAIC được đánh giá riêng",bms:"SOH VẬN HÀNH · 20 xe BAIC EU500 · bộ pin 145 Ah",anomalies:"PHÂN TÍCH SOH · SDU · điểm bất thường, không phải nhãn lỗi",health:"MỞ RỘNG · lịch sử SDU hoặc BAIC · dự báo mốc dung lượng",fault:"MỞ RỘNG · Zenodo 18505707 · 99 xe khác, không phải xe BAIC",audit:"DỮ LIỆU SDU · kiểm tra đầu vào trước dự đoán",quality:"DỮ LIỆU SDU · nguồn, chất lượng và phép đo bị loại",history:"KẾT QUẢ ĐÃ CHẠY · nguồn dữ liệu ghi riêng từng dòng",profile:"THÔNG TIN ĐỀ TÀI · tác giả, phương pháp và bốn nguồn dữ liệu"};
 const names = {"Mean baseline":"Trung bình SOH · mốc cơ sở",Ridge:"Hồi quy Ridge",LightGBM:"LightGBM",GRU:"Mạng chuỗi GRU","Random Forest":"Random Forest","Ridge-RF residual":"Ridge–RF hiệu chỉnh phần dư",CatBoost:"CatBoost",XGBoost:"XGBoost"};
 const phases = {primary:"Sử dụng ban đầu",second_life:"Tái sử dụng"};
@@ -133,19 +133,59 @@ function receiveUpload(target,inputId){
 }
 
 async function defense(token){
-  const d=await api('/api/thesis-audit');
-  const steps=['Mục tiêu','Dữ liệu','Phương pháp','Kết quả','Demo','Kết luận'];
-  const index=Math.max(0,Math.min(5,Number(state().defenseStep)||0));
-  const sections=[
-    panel('1. Mục tiêu đề tài','Ước lượng sức khỏe dung lượng pin xe điện từ dữ liệu đo.',`<h3>Người dùng nhận được gì?</h3><p>SOH: dung lượng còn giữ được so với ban đầu. Mức chai: phần dung lượng đã suy giảm. Theo dõi lịch sử và dự báo tới mốc dung lượng.</p><p><strong>Ví dụ:</strong> SOH 92% → mức chai khoảng 8%. Không phải pin đang còn 92% điện.</p><p>Phần lỗi dùng dữ liệu điện áp có nhãn riêng; không suy hỏng hoặc an toàn từ SOH.</p>`),
-    panel('2. Dữ liệu và nhãn','Tách rõ nhiệm vụ, không ghép các nguồn thành cùng một xe.',table([{'Vai trò':'Chính','Nguồn':'SDU · 86 cell','Nhãn':'Dung lượng xả / 2,4 Ah','Đánh giá':'SOH trên pin giữ riêng'},{'Vai trò':'Vận hành','Nguồn':'BAIC · 20 xe','Nhãn':'Dung lượng suy ra từ dòng điện/SOC /145 Ah','Đánh giá':'SOH vận hành; chưa có RPT độc lập'},{'Vai trò':'Ngoài nguồn','Nguồn':'NASA · 4 cell · 636 chu kỳ','Nhãn':'Capacity / 2 Ah','Đánh giá':'Kiểm tra lệch miền, không tự coi tương đương SDU'},{'Vai trò':'Lỗi độc lập','Nguồn':'Zenodo · 99 xe khác','Nhãn':'Nhãn nhóm lỗi từ nguồn điện áp','Đánh giá':'Đối chiếu mô hình với nhãn; không chứng nhận an toàn'}], 'du_lieu_bao_ve')),
-    panel('3. Phương pháp và kiểm thử','Dữ liệu → kiểm tra → đặc trưng 120 giây → mô hình → dự đoán → đối chiếu.',`<p><strong>Chống rò rỉ:</strong> chia nhóm theo pin/xe; hai giai đoạn của một pin SDU cùng phía. Chuẩn hóa chỉ học trên tập train.</p><p><strong>Tiêu chí chính:</strong> MAE trung bình đều theo pin/xe. RMSE và R² bổ sung; không gọi R² là phần trăm chính xác.</p><p><strong>Giải thích:</strong> SHAP gốc CatBoost/XGBoost; RF/Ridge–RF dùng phân rã riêng. ICA/DVA toàn chu kỳ chỉ phân tích bổ sung, không đưa tương lai vào mô hình 120 giây.</p><a class="button" href="#research">Xem SHAP, ICA/DVA và kiểm thử NASA</a>`),
-    modelVerdict(d.sdu,'SDU')+modelVerdict(d.bms,'BMS')+panel('4. Đọc kết quả đúng phạm vi','Mô hình đứng đầu phụ thuộc tiêu chí và nguồn dữ liệu.',`<p>SDU: Ridge–RF giảm MAE rất ít so với RF; chưa đủ bằng chứng vượt trội chắc chắn. BMS: cải thiện nhất quán trong tập xe đã thử.</p><p>Kiểm thử NASA cho thấy mô hình SDU không chuyển miền tốt. Mô hình gộp chưa hơn mô hình NASA riêng. Không tuyên bố mô hình dùng mọi loại pin.</p><div class="actions"><a class="button" href="#evaluation">Bảng so sánh đầy đủ</a><a class="button" href="#research">Bằng chứng nghiên cứu mở rộng</a></div>`),
-    panel('5. Demo một pin chưa tham gia học','Chạy dự đoán trước, sau đó mới mở giá trị tham chiếu để đối chiếu.',`<ol><li>Chọn giai đoạn và chu kỳ của pin SDU_01 giữ riêng.</li><li>Chạy dự đoán, xem SOH và giải thích đóng góp.</li><li>Mở SOH tham chiếu và sai số của đúng chu kỳ đó.</li></ol><a class="button primary" href="#demo">Mở demo pin giữ riêng</a><p class="sub">Các mẫu minh họa trên trang dự đoán thông thường không thay cho kiểm thử độc lập này.</p>`),
-    panel('6. Đóng góp và giới hạn','Kết luận dựa trên dữ liệu và kết quả đã đo.',`<p><strong>Đóng góp:</strong> quy trình xử lý, kiểm thử nhóm, so sánh mô hình, giải thích đầu ra và web có kết quả đối chiếu.</p><p><strong>Giới hạn:</strong> bốn pin NASA chưa đại diện mọi pin; nhãn BAIC suy ra; chưa kiểm chứng MIT; SHAP không chứng minh nhân quả. Mô hình lỗi có báo nhầm và bỏ sót.</p><p><strong>Ứng dụng:</strong> hỗ trợ theo dõi suy giảm dung lượng và sàng lọc dấu hiệu cần kiểm tra. Không thay phép kiểm định an toàn.</p><div class="actions"><a class="button" href="/api/download/thesis-audit?kind=defense">Tải nội dung bảo vệ</a><a class="button" href="/api/download/research?kind=protocol">Tải thực nghiệm mở rộng</a></div>`)
+  const [sdu,bms]=await Promise.all([api('/api/benchmarks?dataset=SDU'),api('/api/benchmarks?dataset=BMS')]);
+  const sduBest=sdu.rows.reduce((a,b)=>a.macro_mae<=b.macro_mae?a:b);
+  const bmsBest=bms.rows.reduce((a,b)=>a.macro_mae<=b.macro_mae?a:b);
+  const slides=[
+    ['Dữ liệu nghiên cứu',`<div class="grid-equal">
+      ${panel('SDU',fmt(sduBest.groups)+' tế bào · '+fmt(sduBest.samples)+' chu kỳ xả','<p>Đầu vào: 120 giây đầu xả. SOH tham chiếu từ dung lượng xả và mốc 2,4 Ah.</p>')}
+      ${panel('BAIC',fmt(bmsBest.groups)+' xe · '+fmt(bmsBest.samples)+' phiên sạc','<p>Đầu vào: 120 giây đầu sạc. SOH tham chiếu suy ra từ dòng điện và SOC.</p>')}
+    </div><p>Chia kiểm thử theo mã pin hoặc mã xe để giữ đối tượng độc lập trong từng vòng.</p>`],
+    ['Kết quả mô hình',`${kpis([
+      {label:'MAE tốt nhất · SDU',value:sduBest.macro_mae,digits:3,detail:names[sduBest.model]||sduBest.model},
+      {label:'MAE tốt nhất · BAIC',value:bmsBest.macro_mae,digits:3,detail:names[bmsBest.model]||bmsBest.model},
+    ])}<p>Đơn vị: điểm phần trăm SOH. BAIC dùng nhãn suy ra, chưa có phép đo dung lượng độc lập.</p><a class="button" href="#evaluation">Mở bảng so sánh</a>`],
+    ['Demo phân tích SOH','<p>Chọn chu kỳ của pin giữ riêng, chạy dự đoán rồi mở SOH tham chiếu để xem sai số của chu kỳ đó.</p><a class="button primary" href="#demo">Chạy demo pin giữ riêng</a>'],
   ];
-  if(!put(header('Trình bày khóa luận','Phân tích và dự đoán tình trạng sức khỏe pin xe điện bằng các mô hình học máy.')+`<div class="defense-nav" aria-label="Các phần bảo vệ">${steps.map((x,i)=>`<button class="button ${i===index?'primary':''}" data-defense="${i}" aria-pressed="${i===index}">${i+1}. ${x}</button>`).join('')}</div>`+sections[index]+`<div class="actions"><button class="button" id="defense-prev" ${index===0?'disabled':''}>Phần trước</button><button class="button primary" id="defense-next" ${index===5?'disabled':''}>Phần tiếp theo</button><span>${index+1} / 6</span></div>`,token))return;
-  const move=i=>{state().defenseStep=i;render();};document.querySelectorAll('[data-defense]').forEach(b=>b.onclick=()=>move(Number(b.dataset.defense)));$('#defense-prev').onclick=()=>move(index-1);$('#defense-next').onclick=()=>move(index+1);
+  if(!put(`<section id="defense-stage" class="defense-stage" tabindex="0" aria-label="Trình chiếu bảo vệ">
+    <div class="defense-controls"><a class="button" href="#overview">Về trang chủ</a><button class="button" type="button" id="defense-fullscreen">Toàn màn hình</button></div>
+    <div id="defense-slide" aria-live="polite"></div>
+    <div class="defense-controls"><button class="button" type="button" id="defense-prev">← Phần trước</button><span id="defense-position"></span><button class="button primary" type="button" id="defense-next">Phần tiếp →</button></div>
+  </section>`,token))return;
+  const stage=$('#defense-stage');
+  const previous=$('#defense-prev');
+  const next=$('#defense-next');
+  const fullscreen=$('#defense-fullscreen');
+  let index=0;
+  const show=()=>{
+    const [title,body]=slides[index];
+    $('#defense-slide').innerHTML=`<h1>${title}</h1>${body}`;
+    $('#defense-position').textContent=(index+1)+' / '+slides.length;
+    previous.disabled=index===0;
+    next.disabled=index===slides.length-1;
+    if(document.activeElement===previous && previous.disabled)next.focus();
+    if(document.activeElement===next && next.disabled)previous.focus();
+  };
+  const move=step=>{index=Math.max(0,Math.min(slides.length-1,index+step));show();};
+  previous.onclick=()=>move(-1);
+  next.onclick=()=>move(1);
+  stage.onkeydown=event=>{
+    if(event.key!=='ArrowLeft' && event.key!=='ArrowRight')return;
+    event.preventDefault();
+    move(event.key==='ArrowLeft'?-1:1);
+  };
+  if(!document.fullscreenEnabled || !stage.requestFullscreen)fullscreen.hidden=true;
+  else fullscreen.onclick=async ()=>{
+    try{
+      if(document.fullscreenElement===stage)await document.exitFullscreen();
+      else await stage.requestFullscreen();
+    }catch(error){toast('Trình duyệt chưa thể mở toàn màn hình.');}
+  };
+  stage.addEventListener('fullscreenchange',()=>{
+    fullscreen.textContent=document.fullscreenElement===stage?'Thoát toàn màn hình':'Toàn màn hình';
+  });
+  show();
+  stage.focus({preventScroll:true});
 }
 function shapSummaryPlot(id,features){
   const root=document.getElementById(id),width=850,rowHeight=42,left=240,right=45,height=features.length*rowHeight+55;
@@ -212,7 +252,7 @@ function benchmarkTable(rows,metric){
 function benchmarkGraph(rows,metric){
   if(metric==='macro_r2')return '<p class="muted">R² cao hơn là tốt hơn; không phải phần trăm chính xác. Xem giá trị ở bảng.</p>';
   const max=Math.max(...rows.map(r=>r[metric]),.001);
-  return `<div class="metric-bars">${[...rows].sort((a,b)=>a[metric]-b[metric]).map((r,i)=>`<div><div class="metric-bar-label"><span>${esc(names[r.model]||r.model)}</span><strong>${fmt(r[metric],3)}</strong></div><div class="metric-bar-track"><i class="${i===0?'winner':''}" style="width:${r[metric]/max*100}%"></i></div></div>`).join('')}</div>`;
+  return `<div class="metric-bars">${[...rows].sort((a,b)=>a[metric]-b[metric]).map((r,i)=>`<div class="metric-rank-row ${i===0?'metric-rank-winner':''}" style="--rank-delay:${i*45}ms"><div class="metric-bar-label"><span>${esc(names[r.model]||r.model)}</span><strong>${fmt(r[metric],3)}</strong></div><div class="metric-bar-track"><i class="${i===0?'winner':''}" style="width:${r[metric]/max*100}%"></i></div></div>`).join('')}</div>`;
 }
 async function evaluation(token){
   const st=state(),dataset=st.benchmarkDataset||'SDU',metric=st.benchmarkMetric||'macro_mae',d=await api('/api/benchmarks?dataset='+dataset);
@@ -520,7 +560,7 @@ async function health(token){
 }
 async function quality(token){const d=await api("/api/quality");put(header("Nguồn và chất lượng dữ liệu","SDU 2025 · DOI 10.5281/zenodo.14859405 · CC BY 4.0")+kpis([{label:"Dòng đo được giữ",value:d.dataset.all_measurement_rows},{label:"Mẫu chu kỳ",value:d.dataset.feature_rows},{label:"Điểm nghi vấn",value:d.dataset.suspected_points},{label:"Nghi vấn trong cửa sổ",value:d.dataset.suspected_points_in_window}])+notice("Bản chọn giữ đủ các chu kỳ xả tham chiếu, cửa sổ 120 giây đầu và điểm cuối; đoạn sau được lấy thưa. Không sửa giá trị dòng nguồn. Nhãn dung lượng lấy từ chu kỳ đầy đủ.")+panel("Kiểm toán theo pin và giai đoạn","",table(d.audit,"kiem_toan_du_lieu"))+panel("Điểm cần xem xét","Được giữ để đối chiếu nguồn, không tự động coi là lỗi.",table(d.suspected,"diem_nghi_van"))+`<details><summary>Các phép đo đã loại trong quy trình</summary>${table(d.removed,"phep_do_da_loai")}</details>`,token);}
 async function profile(token){put(header("Thông tin đề tài","Phân tích và dự đoán tình trạng sức khỏe pin xe điện bằng các mô hình học máy")+panel("Mục tiêu và thành quả","Phần chính: phân tích và dự đoán SOH bằng học máy.",'<p>Đo hoặc dự đoán sức khỏe pin, theo dõi dung lượng và xem dấu hiệu lỗi. Mỗi mục hướng dẫn bạn chọn đúng dữ liệu.</p><div class="actions"><a class="button primary" href="#check">Mở phân tích pin</a><a class="button" href="#evaluation">Xem kết quả mô hình</a><a class="button" href="/api/download/thesis-audit?kind=defense">Tải nội dung bảo vệ</a></div>')+`<div class="grid-equal">${panel("Tác giả","",'<div class="profile"><img src="/assets/logo.png" alt="Logo Vincent D"><div><h2>Nguyễn Văn Duy</h2><p>MSSV 2311553949</p><span class="muted">Khoa Học Dữ Liệu · Lớp 23DTH2A</span></div></div><p>Trường Đại học Nguyễn Tất Thành</p><p>GVHD: ThS. Vương Xuân Chí</p>')}${panel("Chỉ số sức khỏe pin","",'<p><strong>SOH:</strong> sức khỏe dung lượng = dung lượng tham chiếu / dung lượng danh định × 100%.</p><p><strong>Mức chai:</strong> 100 − SOH, khi SOH không vượt 100%. <strong>SOC:</strong> mức điện đang còn, khác SOH.</p><p class="sub">SDU: 2,4 Ah; dữ liệu tế bào trong phòng thí nghiệm. BMS: bộ pin 145 Ah, nhãn dung lượng vận hành suy ra từ dòng điện/SOC.</p><p>Dự báo thử nghiệm thời điểm SOH xuống ngưỡng dung lượng; không dự báo ngày xảy ra sự cố và không chứng nhận an toàn.</p>')}</div>`+panel("Nguồn SDU","Cell Lishen LR1865SZ · NMC(532)/graphite",'<p class="source">Shuquan Wang, Feng Gao và Hao Tian, Đại học Sơn Đông (Trung Quốc). Công bố 12/02/2025, CC BY 4.0. <a href="https://doi.org/10.5281/zenodo.14859405" target="_blank" rel="noopener">Dữ liệu Zenodo</a> · <a href="https://doi.org/10.1016/j.xcrp.2025.102657" target="_blank" rel="noopener">Bài báo liên quan</a>.</p>')+panel("Nguồn BMS trên xe","20 xe BAIC EU500 · bộ pin 145 Ah",'<p class="source">Deng và cộng sự · Applied Energy (2023) · <a href="https://doi.org/10.1016/j.apenergy.2023.120954" target="_blank" rel="noopener">Bài báo nguồn</a> · <a href="https://github.com/BatICM/battery-charging-data-of-on-road-electric-vehicles" target="_blank" rel="noopener">Dữ liệu công bố</a>.</p><p>SOH suy ra từ dòng điện/SOC sau cửa sổ đầu sạc, tổng hợp theo xe–tháng; không phải phép đo dung lượng độc lập.</p>')+panel("Nguồn điện áp có nhãn lỗi","99 xe · 47.698 mẫu cell–snapshot · dữ liệu xử lý",'<p class="source">Li và cộng sự · <a href="https://zenodo.org/records/18505707" target="_blank" rel="noopener">Zenodo 18505707 v1</a> · CC BY 4.0.</p><p>Phân loại nhị phân bằng Random Forest; kiểm thử 5 vòng theo xe. Đây là dữ liệu riêng, không gắn nhãn lỗi sang pin SDU hoặc xe BAIC.</p>')+panel("NASA · kiểm chứng ngoài nguồn","4 cell · 636 chu kỳ xả",'<p>Dữ liệu NASA dùng để kiểm tra mô hình SDU trên pin ngoài nguồn và thí nghiệm giữ riêng cell. Kết quả chuyển miền còn kém; không dùng mô hình này cho mọi pin.</p><a class="button" href="/api/download/research?kind=protocol">Tải thực nghiệm NASA và phương pháp</a>')+panel("Phương pháp và phạm vi","",'<p>Ridge, Random Forest, LightGBM, GRU, CatBoost và XGBoost là thuật toán đã công bố. Ridge–RF là phương án kết hợp thuật toán có sẵn, không khẳng định thuật toán mới.</p><p class="sub">Chọn cấu hình CatBoost/XGBoost bằng validation giữ riêng pin bên trong tập học. Kết quả kiểm thử được giữ tách khỏi mô hình bàn giao học lại toàn bộ dữ liệu.</p><p class="sub">File tải lên được xử lý cho yêu cầu hiện tại, không tự đưa vào tập huấn luyện. Bộ tiếp nhận CSV có bước lọc pin/chu kỳ/giai đoạn.</p>'),token);}
-const renderers={custom:customWorkbench,guide:usageGuide,training,profile,mapping,capacity,check:assessment,history:assessmentHistory,fault,health,overview:assessmentHome,evaluation,forecast,demo,bms};
+const renderers={defense,custom:customWorkbench,guide:usageGuide,training,profile,mapping,capacity,check:assessment,history:assessmentHistory,fault,health,overview:assessmentHome,evaluation,forecast,demo,bms};
 async function render(){const token=++version;controller.abort();controller=new AbortController();exports=new Map();exportId=0;$("#breadcrumb").textContent=pages[active];document.title="Vincent D | Phân tích sức khỏe pin xe điện";document.querySelectorAll("nav a").forEach(a=>{const selected=a.dataset.page===active||(a.dataset.page==="overview"&&["check","forecast","bms","mapping","capacity"].includes(active));a.classList.toggle("active",selected||((a.dataset.page==="overview"&&["check","forecast","bms","mapping","capacity"].includes(active))||(a.dataset.page==="evaluation"&&["training","demo"].includes(active))));if(selected){const group=a.closest("details");if(group)group.open=true;}if(selected)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});$("#content").innerHTML=header(pages[active],"")+'<p class="loading" role="status">Đang lấy dữ liệu…</p>';try{await renderers[active](token);}catch(error){if(error.name!=="AbortError"&&token===version){$("#content").innerHTML=header(pages[active],"")+notice(error.message,"error")+'<button class="button" id="retry">Thử lại</button>';$("#retry").onclick=render;}}}
 function route(){document.querySelector(".sidebar")?.classList.remove("menu-open");$("#menu-toggle")?.setAttribute("aria-expanded","false");const wanted=location.hash.slice(1)||"overview";active=Object.hasOwn(pages,wanted)?wanted:({research:"evaluation",defense:"evaluation",audit:"check",explorer:"check",history:"check",anomalies:"health",quality:"evaluation",profile:"overview"}[wanted]||"overview");if(active!==wanted)window.history.replaceState(null,"","#"+active);render();}
 function toast(text){const node=$("#toast");node.textContent=text;node.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.style.display="none",4500);}

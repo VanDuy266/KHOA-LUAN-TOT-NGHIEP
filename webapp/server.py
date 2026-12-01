@@ -174,6 +174,13 @@ def logo():
 
 @app.get("/api/overview")
 def overview():
+    source = "BMS" if request.args.get("dataset") == "BMS" else "SDU"
+    benchmarks = metadata("reports/thesis_audit/ui_benchmarks.json")[source]["rows"]
+    leader = min(benchmarks, key=lambda row: row["macro_mae"])
+    highlight = {key: leader[key] for key in ("model", "macro_mae", "folds")}
+    if source == "BMS":
+        summary = metadata("reports/bms/dataset_summary.json")
+        return reply(dataset=summary, model_count=len(benchmarks), highlight=highlight)
     data = table("reports/features.csv")
     phase = stage()
     selected = data[data.phase == phase]
@@ -186,7 +193,7 @@ def overview():
               dict(label="Chu kỳ xả", value=len(data), detail="Hai giai đoạn sử dụng"),
               dict(label="SOH trung vị", value=round(float(data.soh_pct.median()),2), unit="%", detail="Dung lượng xả / 2,4 Ah"),
               dict(label="MAE · " + MODEL_NAMES.get(best.model, best.model), value=round(float(best.mae),3), detail="Điểm % SOH · kiểm thử giữ riêng pin")],
-        model_count=len(metrics))
+        model_count=len(metrics), highlight=highlight)
 
 
 @app.get("/api/trends")

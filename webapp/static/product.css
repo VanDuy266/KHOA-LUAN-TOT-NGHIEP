@@ -630,3 +630,88 @@ button.battery-option {
   from { opacity: .35; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+.battery-meter span {
+  background: linear-gradient(90deg,#3fc6e3,#a6ffc8);
+  mask: repeating-linear-gradient(90deg,#000 0 14px,transparent 14px 17px);
+  filter: drop-shadow(0 0 4px #83f8db);
+}
+.battery-meter-note {
+  color: #ffe2a7;
+  margin: 8px 0 0;
+}
+.battery-workspace-links {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.metric-rank-row {
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.metric-rank-winner {
+  border-color: var(--accent);
+  background: var(--soft);
+  box-shadow: inset 0 0 14px #43c5b527;
+}
+.defense-stage {
+  min-width: 0;
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: clamp(18px,3vw,42px);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.defense-stage:fullscreen {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+}
+.defense-stage:fullscreen > * {
+  max-width: 1050px;
+  margin-inline: auto;
+}
+#defense-slide {
+  padding-block: 24px;
+}
+.defense-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 740px) {
+  .battery-workspace-links { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metric-rank-row {
+    animation: dashboard-rise .34s ease-out var(--rank-delay) backwards;
+  }
+  .metric-rank-row .metric-bar-track i {
+    transform-origin: left;
+    animation: battery-reveal .55s ease-out var(--rank-delay) backwards;
+  }
+}
+
+.battery-result-highlight {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.battery-result-highlight :is(h3,p) {
+  margin: 0;
+}
+.battery-result-highlight p + p {
+  margin-top: 4px;
+}

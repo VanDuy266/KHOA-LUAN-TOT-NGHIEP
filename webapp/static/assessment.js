@@ -91,7 +91,7 @@ function assessmentHome(token){
         <h2>Thử tính SOH</h2>
         <div class="battery-meter-status">
           <div class="battery-meter" id="battery-meter" aria-hidden="true"><span></span></div>
-          <output id="battery-soh" for="home-reference home-measured" aria-label="SOH ước tính">85%</output>
+          <output id="battery-soh" for="home-reference home-measured" aria-label="SOH tính từ số đo">85%</output>
         </div>
         <div class="battery-calculator-fields">
           <label for="home-reference">Ban đầu (Ah)
@@ -101,12 +101,17 @@ function assessmentHome(token){
             <input id="home-measured" type="number" min="0.001" step="any" value="85" required>
           </label>
         </div>
+        <p id="battery-meter-note" class="battery-meter-note" hidden>Vượt mốc dung lượng ban đầu. Hãy đối chiếu điều kiện đo.</p>
         <button class="battery-calculator-link" type="submit">Mở phân tích từ số đo <span aria-hidden="true">→</span></button>
       </form>
     </section>
     <section class="battery-overview" aria-labelledby="battery-overview-title">
       <div class="battery-overview-heading">
-        <div><h2 id="battery-overview-title">Vincent D qua số liệu</h2><p>Dữ liệu thử nghiệm SDU</p></div>
+        <div><h2 id="battery-overview-title">Vincent D qua số liệu</h2><p id="battery-overview-source">Dữ liệu thử nghiệm SDU</p></div>
+        <div class="segmented" role="group" aria-label="Nguồn dữ liệu thống kê">
+          <button type="button" data-home-dataset="SDU" aria-pressed="true">SDU</button>
+          <button type="button" data-home-dataset="BMS" aria-pressed="false">BAIC</button>
+        </div>
         <a class="button" href="#guide">Định dạng tệp <span aria-hidden="true">→</span></a>
       </div>
       <div id="battery-overview-metrics" aria-busy="true"><p role="status">Đang tải số liệu…</p></div>
@@ -129,6 +134,7 @@ function assessmentHome(token){
           ['evaluation','bar-chart-line','So sánh mô hình','Xem sai số trên SDU và BAIC'],
           ['training','activity','Thử huấn luyện','Chạy mẫu SDU hoặc dùng CSV của bạn'],
           ['history','clock-history','Xem lịch sử','Mở lại, đối chiếu hoặc sao lưu hồ sơ'],
+          ['defense','play-circle','Trình chiếu bảo vệ','Dữ liệu, kết quả mô hình và demo'],
         ].map(([route,icon,title,detail])=>`<a class="battery-workspace-link" href="#${route}">
           <span class="battery-option-icon" aria-hidden="true" style="--option-icon:url('/static/icons/${icon}.svg')"></span>
           <span><strong>${title}</strong><small>${detail}</small></span>
@@ -136,7 +142,21 @@ function assessmentHome(token){
         </a>`).join('')}
       </div>
     </section>`,token))return;
-  loadHomeMetrics(token);
+  const overview=state('overview');
+  const switchDataset=dataset=>{
+    overview.dataset=dataset;
+    $('#battery-overview-source').textContent=dataset==='SDU'?'Dữ liệu thử nghiệm SDU':'Dữ liệu sạc BAIC EU500';
+    document.querySelectorAll('[data-home-dataset]').forEach(button=>{
+      const isCurrent=button.dataset.homeDataset===dataset;
+      button.setAttribute('aria-pressed',String(isCurrent));
+      button.classList.toggle('selected',isCurrent);
+    });
+    loadHomeMetrics(token,dataset);
+  };
+  document.querySelectorAll('[data-home-dataset]').forEach(button=>{
+    button.onclick=()=>{if(button.dataset.homeDataset!==overview.dataset)switchDataset(button.dataset.homeDataset);};
+  });
+  switchDataset(overview.dataset||'SDU');
   $('#battery-choose').onclick=event=>{
     event.preventDefault();
     $('#battery-start-title').focus({preventScroll:true});
@@ -150,6 +170,7 @@ function assessmentHome(token){
     const valid=reference.validity.valid && measured.validity.valid && Number.isFinite(ratio);
     $('#battery-soh').value=valid?fmt(ratio,1)+'%':'—';
     $('#battery-meter').style.setProperty('--charge',valid?Math.min(ratio,100)+'%':'0%');
+    $('#battery-meter-note').hidden=!(valid && ratio>100);
   };
   calculator.addEventListener('input',displaySoh);
   displaySoh();
@@ -162,17 +183,21 @@ function assessmentHome(token){
   for(const button of document.querySelectorAll('[data-start-task]'))button.onclick=()=>{state('check').entryTask=button.dataset.startTask;location.hash='check';};
   $('#battery-demo').onclick=()=>{state('check').sampleTask='sdu';state('check').runSample=true;location.hash='check';};
 }
-async function loadHomeMetrics(token){
+async function loadHomeMetrics(token,dataset){
   const target=$('#battery-overview-metrics');
+  const request=Number(target.dataset.request||0)+1;
+  target.dataset.request=String(request);
+  const current=()=>token===version && target.dataset.request===String(request);
   target.setAttribute('aria-busy','true');
   target.innerHTML='<p role="status">Đang tải số liệu…</p>';
   try{
-    const data=await api('/api/overview');
-    if(token!==version)return;
+    const isBms=dataset==='BMS';
+    const data=await api(isBms?'/api/overview?dataset=BMS':'/api/overview');
+    if(!current())return;
     const metrics=[
-      ['battery-half','Tế bào pin',data.dataset.battery_count],
-      ['activity','Dòng đo',data.dataset.measurement_rows],
-      ['graph-up-arrow','Chu kỳ xả',data.dataset.discharge_cycles],
+      ['battery-half',isBms?'Xe trong dữ liệu':'Tế bào pin',isBms?data.dataset.vehicles:data.dataset.battery_count],
+      ['activity','Dòng đo',isBms?data.dataset.raw_rows:data.dataset.measurement_rows],
+      ['graph-up-arrow',isBms?'Phiên sạc':'Chu kỳ xả',isBms?data.dataset.sessions:data.dataset.discharge_cycles],
       ['bar-chart-line','Mô hình và mốc so sánh',data.model_count],
     ];
     if(!metrics.every(([, ,value])=>Number.isSafeInteger(value) && value>=0))throw new Error('Số liệu chưa hợp lệ.');
@@ -181,12 +206,24 @@ async function loadHomeMetrics(token){
       <div class="battery-metric">
         <dt><span class="battery-metric-icon" aria-hidden="true" style="--metric-icon:url('/static/icons/${icon}.svg')"></span>${label}</dt>
         <dd><span class="battery-metric-display" aria-hidden="true">${reducedMotion?fmt(value):'0'}</span><span class="battery-metric-text">${fmt(value)}</span></dd>
-      </div>`).join('')}</dl>`;
+      </div>`).join('')}</dl>`+
+      `<div class="battery-result-highlight">
+        <div><h3>Kết quả nổi bật · ${isBms?'BAIC':'SDU'}</h3>
+          <p><strong>${esc(names[data.highlight.model]||data.highlight.model)}</strong>
+          đạt MAE ${fmt(data.highlight.macro_mae,3)} điểm % SOH qua ${fmt(data.highlight.folds)} vòng kiểm thử.</p>
+          ${isBms?'<p class="muted">SOH tham chiếu được suy ra từ dòng điện và SOC.</p>':''}
+        </div>
+        <a class="button" href="#evaluation" id="home-benchmark-detail">Xem chi tiết <span aria-hidden="true">→</span></a>
+      </div>`;
+    $('#home-benchmark-detail',target).onclick=()=>{
+      state('evaluation').benchmarkDataset=dataset;
+      state('evaluation').benchmarkMetric='macro_mae';
+    };
     if(reducedMotion)return;
     const displays=target.querySelectorAll('.battery-metric-display');
     const start=performance.now();
     const count=now=>{
-      if(token!==version || !target.isConnected)return;
+      if(!current())return;
       const progress=Math.min(1,Math.max(0,(now-start)/860));
       const factor=1-Math.pow(1-progress,3);
       metrics.forEach(([, ,value],index)=>{
@@ -196,11 +233,11 @@ async function loadHomeMetrics(token){
     };
     requestAnimationFrame(count);
   }catch(error){
-    if(error.name==='AbortError'||token!==version)return;
+    if(error.name==='AbortError'||!current())return;
     target.innerHTML='<p role="status">Chưa tải được số liệu.</p><button class="button" type="button" id="battery-overview-retry">Thử lại</button>';
-    $('#battery-overview-retry',target).onclick=()=>loadHomeMetrics(token);
+    $('#battery-overview-retry',target).onclick=()=>loadHomeMetrics(token,dataset);
   }finally{
-    if(token===version)target.setAttribute('aria-busy','false');
+    if(current())target.setAttribute('aria-busy','false');
   }
 }
 async function assessment(token){
