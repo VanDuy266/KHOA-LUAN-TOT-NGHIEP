@@ -126,7 +126,7 @@ def headers(response):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
-    elif request.path == "/":
+    elif request.path in {"/", "/gioi-thieu"}:
         response.headers["Cache-Control"] = "no-cache"
     return response
 
@@ -147,10 +147,29 @@ def home():
     return render_template("index.html", title=TITLE, version=frontend_version(), app_version=APP_VERSION)
 
 
+@app.get("/gioi-thieu")
+def introduction():
+    sdu = metadata("reports/dataset_summary.json")
+    baic = metadata("reports/bms/dataset_summary.json")
+    benchmarks = metadata("reports/thesis_audit/ui_benchmarks.json")
+    metrics = (
+        ("Tế bào SDU", sdu["battery_count"]),
+        ("Chu kỳ xả SDU", sdu["discharge_cycles"]),
+        ("Xe BAIC", baic["vehicles"]),
+        ("Phiên sạc BAIC", baic["sessions"]),
+    )
+    scores = []
+    for source, label in (("SDU", "SDU"), ("BMS", "BAIC")):
+        best = min(benchmarks[source]["rows"], key=lambda row: row["macro_mae"])
+        scores.append((label, MODEL_NAMES.get(best["model"], best["model"]), f'{best["macro_mae"]:.3f}'.replace(".", ",")))
+    return render_template("introduction.html", version=frontend_version(), metrics=metrics, scores=scores)
+
+
 def frontend_version():
     return hashlib.sha256(b"".join((ROOT / name).read_bytes() for name in (
         "webapp/static/app.js", "webapp/static/assessment.js", "webapp/static/app.css",
-        "webapp/static/workbench.js", "webapp/static/product.css", "webapp/templates/index.html"))).hexdigest()[:12]
+        "webapp/static/workbench.js", "webapp/static/product.css", "webapp/templates/index.html",
+        "webapp/templates/introduction.html"))).hexdigest()[:12]
 
 
 @app.get("/healthz")

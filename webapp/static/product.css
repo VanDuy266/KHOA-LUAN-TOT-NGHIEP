@@ -726,3 +726,105 @@ html::-webkit-scrollbar,
   width: 0;
   height: 0;
 }
+
+.intro-page {
+  --intro-ink: #f0f7ff;
+  --intro-accent: #a5fbe0;
+  min-height: 100vh;
+}
+.intro-page :is(a:not(.skip),.button) { text-decoration: none; }
+.intro-header,
+.intro-main,
+.intro-footer {
+  width: min(100% - 40px,1160px);
+  margin-inline: auto;
+}
+.intro-header,
+.intro-brand,
+.intro-nav,
+.intro-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.intro-header {
+  justify-content: space-between;
+  padding-block: 17px;
+}
+.intro-brand { color: var(--text); font-size: 1.25rem; }
+.intro-brand img { border-radius: 10px; }
+.intro-nav { flex-wrap: wrap; }
+.intro-nav a:not(.button) { color: var(--text); }
+.intro-main { padding: 0 0 32px; min-height: auto; }
+.intro-hero {
+  display: grid;
+  grid-template-columns: minmax(0,1.3fr) minmax(240px,1fr);
+  align-items: center;
+  gap: clamp(22px,5vw,65px);
+  padding: clamp(24px,5vw,66px);
+  border: 1px solid #285575;
+  border-radius: 24px;
+  color: var(--intro-ink);
+  background:
+    radial-gradient(ellipse at 100% 0%,#147574 0%,transparent 62%),
+    repeating-linear-gradient(90deg,#9ad7f411 0 1px,transparent 1px 28px),
+    #101e38;
+}
+.intro-hero h1 {
+  color: inherit;
+  max-width: 13ch;
+  font-size: clamp(39px,6vw,80px);
+  letter-spacing: -.06em;
+  line-height: 1.03;
+}
+.intro-hero h1 em { color: var(--intro-accent); font-style: normal; }
+.intro-hero p { color: #d0e3f2; max-width: 43ch; }
+.intro-hero .button { color: var(--intro-ink); background: #ffffff14; border-color: #d3eff762; }
+.intro-page .intro-hero .button.primary { color: #102836; background: var(--intro-accent); border-color: var(--intro-accent); }
+.intro-scoreboard {
+  min-width: 0;
+  padding: clamp(16px,3vw,28px);
+  border: 1px solid #a3d6e660;
+  border-radius: 16px;
+  background: #102640c9;
+}
+.intro-scoreboard dl { margin: 10px 0; }
+.intro-scoreboard dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 10px 0; border-top: 1px solid #a3d6e640; }
+.intro-scoreboard dt { font-weight: 700; }
+.intro-scoreboard small { display: block; color: #d0e3f2; }
+.intro-scoreboard dd { margin: 0; color: var(--intro-accent); font-weight: 750; font-size: 1.75rem; }
+.intro-scoreboard p { font-size: .9rem; margin: 0; }
+.intro-section { margin-top: 32px; scroll-margin-top: 22px; }
+.intro-section > h2 { font-size: clamp(24px,3vw,34px); margin-bottom: 14px; }
+.intro-stats,
+.intro-tools { display: grid; gap: 12px; }
+.intro-stats { grid-template-columns: repeat(4,minmax(0,1fr)); margin: 0; }
+.intro-tools { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.intro-stats > div,
+.intro-tools > a {
+  padding: clamp(13px,2vw,23px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.intro-stats dt { color: var(--muted); }
+.intro-stats dd { margin: 4px 0 0; color: var(--accent); font-size: clamp(24px,3.5vw,46px); font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.intro-source-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+.intro-tools > a { color: var(--text); }
+.intro-tools > a:hover { border-color: var(--accent); }
+.intro-tools p { color: var(--muted); }
+.intro-tools > a > span:last-child { color: var(--accent); font-weight: 700; }
+.intro-tool-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; margin-bottom: 10px; border-radius: 9px; background: var(--soft); }
+:root[data-theme=dark] .intro-tool-icon img { filter: invert(1); }
+.intro-footer { justify-content: space-between; flex-wrap: wrap; padding: 16px 0 26px; border-top: 1px solid var(--line); text-align: start; }
+@media (max-width: 760px) {
+  .intro-hero,.intro-tools { grid-template-columns: minmax(0,1fr); }
+  .intro-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .intro-nav .intro-section-link { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro-scoreboard { animation: dashboard-rise .55s ease-out backwards; }
+  .intro-tools > a { transition: transform .2s ease-out,border-color .2s ease-out; }
+  .intro-tools > a:hover { transform: translateY(-3px); }
+}

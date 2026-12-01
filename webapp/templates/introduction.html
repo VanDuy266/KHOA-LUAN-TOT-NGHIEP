@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Giới thiệu Vincent D, ứng dụng phân tích sức khỏe pin xe điện từ dữ liệu đo.">
+  <title>Giới thiệu Vincent D | Sức khỏe pin xe điện</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='product.css') }}?v={{ version }}">
+  <script>try{if(localStorage.getItem('vincent-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+</head>
+<body class="intro-page">
+  <a class="skip" href="#intro-content">Đến nội dung chính</a>
+  <header class="intro-header">
+    <a class="intro-brand" href="{{ url_for('introduction') }}"><img src="/assets/logo.png" width="42" height="42" alt=""><strong>Vincent D</strong></a>
+    <div class="intro-nav" role="navigation" aria-label="Điều hướng giới thiệu">
+      <a class="intro-section-link" href="#du-lieu">Dữ liệu</a>
+      <a class="intro-section-link" href="#chuc-nang">Chức năng</a>
+      <a class="button primary" href="{{ url_for('home') }}">Mở ứng dụng <span aria-hidden="true">→</span></a>
+    </div>
+  </header>
+  <main class="intro-main" id="intro-content">
+    <section class="intro-hero" aria-labelledby="intro-title">
+      <div>
+        <h1 id="intro-title">Đọc sức khỏe <em>pin xe điện.</em></h1>
+        <p>Vincent D phân tích dữ liệu đo để ước lượng SOH, theo dõi dung lượng và xuất báo cáo.</p>
+        <div class="actions">
+          <a class="button primary" href="{{ url_for('home') }}">Bắt đầu phân tích <span aria-hidden="true">→</span></a>
+          <a class="button" href="{{ url_for('home') }}#defense">Trình chiếu bảo vệ</a>
+        </div>
+      </div>
+      <div class="intro-scoreboard">
+        <h2>Kết quả kiểm thử</h2>
+        <dl>
+          {% for label, model, score in scores %}
+          <div><dt>{{ label }} <small>{{ model }}</small></dt><dd>{{ score }}</dd></div>
+          {% endfor %}
+        </dl>
+        <p>MAE thấp nhất theo nguồn · điểm % SOH. Nhãn BAIC suy ra từ dòng sạc và SOC.</p>
+      </div>
+    </section>
+    <section class="intro-section" id="du-lieu" aria-labelledby="intro-data-title">
+      <h2 id="intro-data-title">Dữ liệu nghiên cứu</h2>
+      <dl class="intro-stats">
+        {% for label, value in metrics %}
+        <div><dt>{{ label }}</dt><dd><span data-intro-count="{{ value }}" aria-hidden="true">{{ "{:,}".format(value).replace(",", ".") }}</span><span class="battery-metric-text">{{ "{:,}".format(value).replace(",", ".") }}</span></dd></div>
+        {% endfor %}
+      </dl>
+      <div class="intro-source-links"><a href="https://doi.org/10.5281/zenodo.14859405">Nguồn SDU →</a><a href="https://doi.org/10.1016/j.apenergy.2023.120954">Nghiên cứu BAIC →</a></div>
+    </section>
+    <section class="intro-section" id="chuc-nang" aria-labelledby="intro-tools-title">
+      <h2 id="intro-tools-title">Bạn có thể làm gì?</h2>
+      <div class="intro-tools">
+        <a href="{{ url_for('home') }}#check"><span class="intro-tool-icon"><img src="/static/icons/battery-half.svg" width="22" height="22" alt=""></span><h3>Phân tích sức khỏe pin</h3><p>Chọn tệp hoặc nhập dung lượng đo để xem SOH.</p><span aria-hidden="true">→</span></a>
+        <a href="{{ url_for('home') }}#evaluation"><span class="intro-tool-icon"><img src="/static/icons/bar-chart-line.svg" width="22" height="22" alt=""></span><h3>So sánh mô hình</h3><p>Xem xếp hạng MAE, RMSE và R² trên từng nguồn.</p><span aria-hidden="true">→</span></a>
+        <a href="{{ url_for('home') }}#training"><span class="intro-tool-icon"><img src="/static/icons/activity.svg" width="22" height="22" alt=""></span><h3>Thử huấn luyện</h3><p>Chạy mẫu SDU hoặc tải CSV có nhãn của bạn.</p><span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="intro-footer"><strong>Vincent D</strong><span>Nguyễn Văn Duy · Trường Đại học Nguyễn Tất Thành</span><a href="{{ url_for('home') }}#profile">Thông tin đề tài</a></footer>
+  <script>
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const values = [...document.querySelectorAll('[data-intro-count]')];
+      const format = new Intl.NumberFormat('vi-VN');
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        const start = performance.now();
+        const frame = now => {
+          const progress = Math.min(1, (now - start) / 850);
+          const amount = 1 - (1 - progress) ** 3;
+          for (const value of values) value.textContent = format.format(Math.round(Number(value.dataset.introCount) * amount));
+          if (progress < 1) requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+      observer.observe(document.getElementById('du-lieu'));
+    }
+  </script>
+</body>
+</html>
