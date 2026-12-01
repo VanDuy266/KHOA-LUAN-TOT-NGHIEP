@@ -1335,3 +1335,67 @@ html::-webkit-scrollbar,
   0% { background-position: 100% 50%; }
   65%, 100% { background-position: 0 50%; }
 }
+
+/* Carry the moving light from the viewport frame into the content. */
+.intro-page,
+.app-page {
+  --frame-cyan: #26dcca;
+  --frame-blue: #7299ff;
+}
+
+@media (forced-colors: none) {
+  :is(.intro-page, .app-page)::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+    border: solid #419ee985;
+    border-width: 2px 1px;
+    box-shadow: inset 0 0 12px #45baff30;
+    background:
+      linear-gradient(90deg, transparent, var(--frame-cyan) 45%, white 50%, var(--frame-blue) 56%, transparent) left top / 56% 3px no-repeat,
+      linear-gradient(90deg, transparent, var(--frame-blue) 45%, white 50%, var(--frame-cyan) 56%, transparent) right bottom / 56% 3px no-repeat,
+      linear-gradient(transparent, var(--frame-cyan) 47%, #c7fffb 53%, transparent) left top / 2px 44% no-repeat,
+      linear-gradient(transparent, var(--frame-blue) 47%, #d8e6ff 53%, transparent) right bottom / 2px 44% no-repeat;
+  }
+
+  :is(.intro-section, .app-shell .panel, .assessment-card, .app-shell .kpi,
+      .intro-tools > a, .intro-cycle-readouts > div) {
+    position: relative;
+  }
+
+  :is(.intro-section, .app-shell .panel, .assessment-card, .app-shell .kpi,
+      .intro-tools > a, .intro-cycle-readouts > div)::after {
+    content: "";
+    position: absolute;
+    inset: 0 12px auto;
+    height: 2px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--led-blue), var(--led-teal), transparent) left center / 45% 100% no-repeat;
+  }
+
+  .intro-section::after { inset: -8px 0 auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(.intro-page, .app-page)::after { animation: led-frame-travel 4s ease-in-out infinite alternate; }
+
+  :is(.intro-section, .app-shell .panel, .assessment-card, .app-shell .kpi,
+      .intro-tools > a, .intro-cycle-readouts > div)::after {
+    animation: led-rail 3.4s ease-in-out infinite alternate;
+  }
+
+  .battery-metric::before {
+    background-size: 225% 100%;
+    background-image: linear-gradient(90deg,#137c87,#40c8bf,#d2fffa,#6f9eff,#137c87);
+    animation: led-text 3s ease-in-out infinite;
+  }
+
+  .battery-metric:nth-child(even)::before { animation-delay: -1.4s; }
+}
+
+@keyframes led-frame-travel {
+  from { background-position: left top, right bottom, left top, right bottom; }
+  to { background-position: right top, left bottom, left bottom, right top; }
+}
