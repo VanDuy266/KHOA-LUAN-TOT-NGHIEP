@@ -13,34 +13,47 @@
 <body class="intro-page">
   <a class="skip" href="#intro-content">Đến nội dung chính</a>
   <header class="intro-header">
-    <a class="intro-brand" href="{{ url_for('introduction') }}"><img src="/assets/logo.png" width="42" height="42" alt=""><strong>Vincent D</strong></a>
+    <a class="intro-brand" href="{{ url_for('introduction') }}"><img src="/assets/logo.png" width="42" height="42" alt=""><span><strong>Vincent D</strong><small>Phân tích sức khỏe pin xe điện</small></span></a>
     <div class="intro-nav" role="navigation" aria-label="Điều hướng giới thiệu">
-      <a class="intro-section-link" href="#du-lieu">Dữ liệu</a>
+      <a class="intro-section-link" href="#quy-trinh">Quy trình</a>
       <a class="intro-section-link" href="#chuc-nang">Chức năng</a>
-      <a class="button primary" href="{{ url_for('home') }}">Mở ứng dụng <span aria-hidden="true">→</span></a>
+      <a class="button primary" href="{{ url_for('home') }}">Vào hệ thống <span aria-hidden="true">→</span></a>
     </div>
   </header>
   <main class="intro-main" id="intro-content">
     <section class="intro-hero" aria-labelledby="intro-title">
-      <div>
-        <h1 id="intro-title">Đọc sức khỏe <em>pin xe điện.</em></h1>
-        <p>Vincent D phân tích dữ liệu đo để ước lượng SOH, theo dõi dung lượng và xuất báo cáo.</p>
+      <div class="intro-hero-copy">
+        <h1 id="intro-title">Từ dữ liệu đo đến <em>sức khỏe pin.</em></h1>
+        <p>Vincent D giúp bạn xem pin xe điện còn giữ được bao nhiêu dung lượng, so sánh mô hình SOH và xuất báo cáo từ dữ liệu đã phân tích.</p>
         <div class="actions">
-          <a class="button primary" href="{{ url_for('home') }}">Bắt đầu phân tích <span aria-hidden="true">→</span></a>
-          <a class="button" href="{{ url_for('home') }}#defense">Trình chiếu bảo vệ</a>
+          <a class="button primary" href="{{ url_for('home') }}">Vào hệ thống <span aria-hidden="true">→</span></a>
+          <a class="intro-hero-link" href="#chuc-nang">Khám phá chức năng <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <div class="intro-scoreboard">
-        <h2>Kết quả kiểm thử</h2>
-        <dl>
-          {% for label, model, score in scores %}
-          <div><dt>{{ label }} <small>{{ model }}</small></dt><dd>{{ score }}</dd></div>
+      {% if chart %}
+      <figure class="intro-scoreboard intro-trend" data-intro-reveal>
+        <figcaption><strong>SOH theo chu kỳ xả</strong><span>SDU_01 · Giai đoạn đầu</span></figcaption>
+        <svg viewBox="0 0 540 246" role="img" aria-labelledby="intro-plot-title intro-plot-description">
+          <title id="intro-plot-title">SOH tham chiếu của pin SDU_01 theo chu kỳ xả</title>
+          <desc id="intro-plot-description">Từ chu kỳ {{ chart.start }} đến {{ chart.end }}. SOH ở chu kỳ cuối là {{ chart.last_soh }} phần trăm.</desc>
+          <defs>
+            <linearGradient id="intro-trend-line"><stop stop-color="#64e0d0"/><stop offset="1" stop-color="#86a8ff"/></linearGradient>
+            <linearGradient id="intro-trend-area" x2="0" y2="1"><stop stop-color="#46cee1" stop-opacity=".30"/><stop offset="1" stop-color="#46cee1" stop-opacity=".02"/></linearGradient>
+          </defs>
+          {% for label, y in chart.ticks %}
+          <line class="intro-plot-grid" x1="48" x2="518" y1="{{ y }}" y2="{{ y }}"/>
+          <text x="39" y="{{ y + 4 }}" text-anchor="end">{{ label }}%</text>
           {% endfor %}
-        </dl>
-        <p>MAE thấp nhất theo nguồn · điểm % SOH. Nhãn BAIC suy ra từ dòng sạc và SOC.</p>
-      </div>
+          <polygon points="48,209 {{ chart.points }} 518,209" fill="url(#intro-trend-area)"/>
+          <polyline class="intro-trend-line" pathLength="1" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="518" cy="{{ chart.last_y }}" r="5" fill="#a5fbe0" stroke="#11233f" stroke-width="2"/>
+          <text x="48" y="232">{{ chart.start }}</text><text x="283" y="232" text-anchor="middle">Chu kỳ xả</text><text x="518" y="232" text-anchor="end">{{ chart.end }}</text>
+        </svg>
+        <div class="intro-trend-caption"><span>SOH tham chiếu từ dung lượng xả SDU</span><strong>{{ chart.last_soh }}% <small>ở chu kỳ cuối</small></strong></div>
+      </figure>
+      {% endif %}
     </section>
-    <section class="intro-section" id="du-lieu" aria-labelledby="intro-data-title">
+    <section class="intro-section" data-intro-reveal id="du-lieu" aria-labelledby="intro-data-title">
       <h2 id="intro-data-title">Dữ liệu nghiên cứu</h2>
       <dl class="intro-stats">
         {% for label, value in metrics %}
@@ -49,7 +62,25 @@
       </dl>
       <div class="intro-source-links"><a href="https://doi.org/10.5281/zenodo.14859405">Nguồn SDU →</a><a href="https://doi.org/10.1016/j.apenergy.2023.120954">Nghiên cứu BAIC →</a></div>
     </section>
-    <section class="intro-section" id="chuc-nang" aria-labelledby="intro-tools-title">
+    <section class="intro-section" data-intro-reveal aria-labelledby="intro-results-title">
+      <h2 id="intro-results-title">Kết quả kiểm thử mô hình</h2>
+      <dl class="intro-results">
+        {% for label, model, score in scores %}
+        <div><dt>{{ label }} <small>{{ model }}</small></dt><dd><span data-intro-count="{{ score|replace(',', '.') }}" data-intro-digits="3" aria-hidden="true">{{ score }}</span><span class="battery-metric-text">{{ score }}</span> <small>điểm % SOH</small></dd></div>
+        {% endfor %}
+      </dl>
+      <p class="intro-results-note">MAE thấp nhất theo từng nguồn. Tham chiếu BAIC suy ra từ dòng sạc và SOC.</p>
+    </section>
+    <section class="intro-section" data-intro-reveal id="quy-trinh" aria-labelledby="intro-flow-title">
+      <h2 id="intro-flow-title">Từ tệp đo đến báo cáo</h2>
+      <ol class="intro-flow">
+        <li><img src="/static/icons/file-earmark-check.svg" width="25" height="25" alt=""><div><strong>Chọn dữ liệu</strong><p>Tải CSV số đo hoặc thử mẫu SDU.</p></div></li>
+        <li><img src="/static/icons/shield-check.svg" width="25" height="25" alt=""><div><strong>Kiểm tra và ước lượng</strong><p>Xác nhận cột và đơn vị, rồi chạy phân tích.</p></div></li>
+        <li><img src="/static/icons/graph-up-arrow.svg" width="25" height="25" alt=""><div><strong>Xem và lưu kết quả</strong><p>Đọc SOH, lưu hồ sơ hoặc tải báo cáo.</p></div></li>
+      </ol>
+      <a class="button" href="{{ url_for('home') }}#defense">Trình chiếu bảo vệ <span aria-hidden="true">→</span></a>
+    </section>
+    <section class="intro-section" data-intro-reveal id="chuc-nang" aria-labelledby="intro-tools-title">
       <h2 id="intro-tools-title">Bạn có thể làm gì?</h2>
       <div class="intro-tools">
         <a href="{{ url_for('home') }}#check"><span class="intro-tool-icon"><img src="/static/icons/battery-half.svg" width="22" height="22" alt=""></span><h3>Phân tích sức khỏe pin</h3><p>Chọn tệp hoặc nhập dung lượng đo để xem SOH.</p><span aria-hidden="true">→</span></a>
@@ -61,21 +92,29 @@
   <footer class="intro-footer"><strong>Vincent D</strong><span>Nguyễn Văn Duy · Trường Đại học Nguyễn Tất Thành</span><a href="{{ url_for('home') }}#profile">Thông tin đề tài</a></footer>
   <script>
     if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const values = [...document.querySelectorAll('[data-intro-count]')];
-      const format = new Intl.NumberFormat('vi-VN');
-      const observer = new IntersectionObserver((entries) => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        observer.disconnect();
-        const start = performance.now();
-        const frame = now => {
-          const progress = Math.min(1, (now - start) / 850);
-          const amount = 1 - (1 - progress) ** 3;
-          for (const value of values) value.textContent = format.format(Math.round(Number(value.dataset.introCount) * amount));
-          if (progress < 1) requestAnimationFrame(frame);
-        };
-        requestAnimationFrame(frame);
-      });
-      observer.observe(document.getElementById('du-lieu'));
+      const integer = new Intl.NumberFormat('vi-VN');
+      const decimal = new Intl.NumberFormat('vi-VN',{minimumFractionDigits:3,maximumFractionDigits:3});
+      const observer = new IntersectionObserver(entries => {
+        for (const { isIntersecting,target } of entries) {
+          if (!isIntersecting) continue;
+          observer.unobserve(target);
+          target.classList.add('intro-revealed');
+          const values = [...target.querySelectorAll('[data-intro-count]')];
+          if (!values.length) continue;
+          const start = performance.now();
+          const frame = now => {
+            const progress = Math.min(1, Math.max(0, (now - start) / 850));
+            const amount = 1 - (1 - progress) ** 3;
+            for (const value of values) {
+              const format = value.dataset.introDigits === '3' ? decimal : integer;
+              value.textContent = format.format(Number(value.dataset.introCount) * amount);
+            }
+            if (progress < 1) requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        }
+      },{threshold:0.1});
+      document.querySelectorAll('[data-intro-reveal]').forEach(section => observer.observe(section));
     }
   </script>
 </body>
