@@ -28,8 +28,8 @@
           data-src="{{ url_for('static',filename='intro-led.mp4') }}?v={{ version }}"></video>
       </div>
       <div class="intro-hero-copy">
-        <h1 id="intro-title">Từ dữ liệu đo đến <em>sức khỏe pin.</em></h1>
-        <p>Vincent D giúp bạn xem pin xe điện còn giữ được bao nhiêu dung lượng, so sánh mô hình SOH và xuất báo cáo từ dữ liệu đã phân tích.</p>
+        <h1 id="intro-title"><span>Từ dữ liệu đo</span> <em>đến sức khỏe pin.</em></h1>
+        <p>Xem dung lượng pin còn lại từ dữ liệu đo, so sánh mô hình SOH và tải báo cáo phân tích.</p>
         <div class="actions">
           <a class="button primary" href="{{ url_for('home') }}#check">Phân tích pin của bạn <span aria-hidden="true">→</span></a>
           <a class="intro-hero-link" href="#video-demo">Xem video demo <span aria-hidden="true">↓</span></a>
@@ -55,7 +55,7 @@
           <polyline class="intro-trend-line" pathLength="1" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
           <line id="intro-cycle-guide" x1="518" x2="518" y1="{{ chart.last_y }}" y2="209" stroke="#a5fbe0" stroke-opacity=".6" stroke-dasharray="4 4"/>
           <circle class="intro-trend-pulse" id="intro-cycle-pulse" cx="518" cy="{{ chart.last_y }}" r="9" fill="none" stroke="#a5fbe0"/>
-          <circle id="intro-cycle-dot" cx="518" cy="{{ chart.last_y }}" r="5" fill="#a5fbe0" stroke="#11233f" stroke-width="2"/>
+          <circle id="intro-cycle-dot" cx="518" cy="{{ chart.last_y }}" r="5" fill="#e7ffff" stroke="#56dbed" stroke-width="2"/>
           <text x="48" y="232">{{ chart.start }}</text><text x="283" y="232" text-anchor="middle">Chu kỳ xả</text><text x="518" y="232" text-anchor="end">{{ chart.end }}</text>
         </svg>
         <div class="intro-cycle-controls" id="intro-cycle-controls" hidden>
@@ -183,6 +183,8 @@
       const halo = document.getElementById('intro-cycle-pulse');
       const guide = document.getElementById('intro-cycle-guide');
       const battery = document.querySelector('.intro-energy-mark');
+      const readouts = document.querySelector('.intro-cycle-readouts');
+      let flash;
       document.getElementById('intro-cycle-controls').hidden = false;
       control.addEventListener('input', () => {
         const reading = readings[control.valueAsNumber];
@@ -198,6 +200,10 @@
         guide.setAttribute('x2',reading.x);
         guide.setAttribute('y1',reading.y);
         battery.style.setProperty('--intro-charge',Math.max(0,Math.min(100,reading.soh))+'%');
+        if (motionAllowed() && readouts.animate) {
+          flash?.cancel();
+          flash = readouts.animate([{opacity:.72},{opacity:1}],{duration:260,easing:'ease-out'});
+        }
       });
     }
     syncMotion();
