@@ -104,6 +104,13 @@ function assessmentHome(token){
         <button class="battery-calculator-link" type="submit">Mở phân tích từ số đo <span aria-hidden="true">→</span></button>
       </form>
     </section>
+    <section class="battery-overview" aria-labelledby="battery-overview-title">
+      <div class="battery-overview-heading">
+        <div><h2 id="battery-overview-title">Vincent D qua số liệu</h2><p>Dữ liệu thử nghiệm SDU</p></div>
+        <a class="button" href="#evaluation">Xem so sánh mô hình <span aria-hidden="true">→</span></a>
+      </div>
+      <div id="battery-overview-metrics" aria-busy="true"><p role="status">Đang tải số liệu…</p></div>
+    </section>
     <section class="battery-start" aria-labelledby="battery-start-title">
       <h2 id="battery-start-title" tabindex="-1">Bạn có dữ liệu nào?</h2>
       <div class="battery-options">${choices.map(([task,icon,title,input,label])=>`
@@ -123,6 +130,7 @@ function assessmentHome(token){
         <a class="button" href="#history">Xem lịch sử</a>
       </div>
     </section>`,token))return;
+  loadHomeMetrics(token);
   $('#battery-choose').onclick=event=>{
     event.preventDefault();
     $('#battery-start-title').focus({preventScroll:true});
@@ -147,6 +155,47 @@ function assessmentHome(token){
   };
   for(const button of document.querySelectorAll('[data-start-task]'))button.onclick=()=>{state('check').entryTask=button.dataset.startTask;location.hash='check';};
   $('#battery-demo').onclick=()=>{state('check').sampleTask='sdu';state('check').runSample=true;location.hash='check';};
+}
+async function loadHomeMetrics(token){
+  const target=$('#battery-overview-metrics');
+  target.setAttribute('aria-busy','true');
+  target.innerHTML='<p role="status">Đang tải số liệu…</p>';
+  try{
+    const data=await api('/api/overview');
+    if(token!==version)return;
+    const metrics=[
+      ['battery-half','Tế bào pin',data.dataset.battery_count],
+      ['activity','Dòng đo',data.dataset.measurement_rows],
+      ['graph-up-arrow','Chu kỳ xả',data.dataset.discharge_cycles],
+      ['bar-chart-line','Mô hình và mốc so sánh',data.model_count],
+    ];
+    if(!metrics.every(([, ,value])=>Number.isSafeInteger(value) && value>=0))throw new Error('Số liệu chưa hợp lệ.');
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.innerHTML=`<dl class="battery-metric-grid">${metrics.map(([icon,label,value])=>`
+      <div class="battery-metric">
+        <dt><span class="battery-metric-icon" aria-hidden="true" style="--metric-icon:url('/static/icons/${icon}.svg')"></span>${label}</dt>
+        <dd><span class="battery-metric-display" aria-hidden="true">${reducedMotion?fmt(value):'0'}</span><span class="battery-metric-text">${fmt(value)}</span></dd>
+      </div>`).join('')}</dl>`;
+    if(reducedMotion)return;
+    const displays=target.querySelectorAll('.battery-metric-display');
+    const start=performance.now();
+    const count=now=>{
+      if(token!==version || !target.isConnected)return;
+      const progress=Math.min(1,Math.max(0,(now-start)/860));
+      const factor=1-Math.pow(1-progress,3);
+      metrics.forEach(([, ,value],index)=>{
+        displays[index].textContent=fmt(Math.floor(value*factor));
+      });
+      if(progress<1)requestAnimationFrame(count);
+    };
+    requestAnimationFrame(count);
+  }catch(error){
+    if(error.name==='AbortError'||token!==version)return;
+    target.innerHTML='<p role="status">Chưa tải được số liệu.</p><button class="button" type="button" id="battery-overview-retry">Thử lại</button>';
+    $('#battery-overview-retry',target).onclick=()=>loadHomeMetrics(token);
+  }finally{
+    if(token===version)target.setAttribute('aria-busy','false');
+  }
 }
 async function assessment(token){
   const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
