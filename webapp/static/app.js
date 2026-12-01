@@ -62,20 +62,59 @@ const kpiVisibility = new IntersectionObserver(entries => {
     requestAnimationFrame(frame);
   }
 });
+const revealSelector = ".battery-overview,.battery-start,.battery-research,.panel,.assessment-card,.analysis-form";
+const revealVisibility = new IntersectionObserver(entries => {
+  for (const {target,isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    revealVisibility.unobserve(target);
+    if (!kpiMotion.matches) target.classList.add("dashboard-revealed");
+  }
+});
+
+let dashboardVideoVisible = false;
+function syncDashboardVideo(){
+  const video = $("[data-dashboard-video]");
+  if (!video) return;
+  if (!dashboardVideoVisible || document.hidden || kpiMotion.matches || navigator.connection?.saveData) {
+    video.pause();
+    return;
+  }
+  if (!video.hasAttribute("src")) video.src = document.body.dataset.heroVideo;
+  video.play().catch(() => {});
+}
+const videoVisibility = new IntersectionObserver(entries => {
+  for (const {target,isIntersecting} of entries) {
+    if (!target.isConnected) continue;
+    dashboardVideoVisible = isIntersecting;
+    syncDashboardVideo();
+  }
+},{threshold:.2});
+document.addEventListener("visibilitychange",syncDashboardVideo);
+kpiMotion.addEventListener("change",syncDashboardVideo);
+
 new MutationObserver(records => {
   for (const record of records) {
-    for (const node of record.removedNodes) {
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        for (const display of node.querySelectorAll("[data-kpi-count]")) kpiVisibility.unobserve(display);
-      }
-    }
-    for (const node of record.addedNodes) {
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        for (const display of node.querySelectorAll("[data-kpi-count]")) kpiVisibility.observe(display);
+    for (const [nodes,added] of [[record.removedNodes,false],[record.addedNodes,true]]) {
+      for (const node of nodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        for (const [selector,observer] of [
+          ["[data-kpi-count]",kpiVisibility],
+          [revealSelector,revealVisibility],
+          ["[data-dashboard-video]",videoVisibility],
+        ]) {
+          const targets = node.matches(selector) ? [node,...node.querySelectorAll(selector)] : node.querySelectorAll(selector);
+          for (const target of targets) {
+            if (added) observer.observe(target);
+            else observer.unobserve(target);
+          }
+        }
       }
     }
   }
 }).observe($("#content"),{childList:true,subtree:true});
+document.addEventListener("playing",event => {
+  if (event.target.matches?.("[data-dashboard-video]")) event.target.classList.add("dashboard-video-ready");
+},true);
 
 function kpis(items){
   return `<div class="kpis">${items.map(x=>{

@@ -144,7 +144,7 @@
     let playTrend = () => {};
     const motionAllowed = () => !motionPreference.matches;
     const syncVideo = () => {
-      if (!motionAllowed() || !heroVisible || document.hidden) {
+      if (!motionAllowed() || !heroVisible || document.hidden || navigator.connection?.saveData) {
         video.pause();
         return;
       }

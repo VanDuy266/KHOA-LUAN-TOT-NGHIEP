@@ -78,6 +78,9 @@ function assessmentHome(token){
   ];
   if(!put(`
     <section class="battery-intro">
+      <div class="battery-hero-media" aria-hidden="true">
+        <video muted loop playsinline preload="none" tabindex="-1" data-dashboard-video></video>
+      </div>
       <div class="battery-hero-copy">
         <h1>Pin còn bao nhiêu <em>dung lượng?</em></h1>
         <p>Đọc sức khỏe pin từ số đo hoặc tệp dữ liệu. Xem kết quả, lưu lịch sử và tải báo cáo.</p>

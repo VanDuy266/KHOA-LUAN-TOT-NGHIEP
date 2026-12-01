@@ -1399,3 +1399,70 @@ html::-webkit-scrollbar,
   from { background-position: left top, right bottom, left top, right bottom; }
   to { background-position: right top, left bottom, left bottom, right top; }
 }
+
+.battery-hero-media {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 75% 55%, #2e9eb849, transparent 68%);
+}
+
+.battery-hero-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  mask-image: linear-gradient(90deg, transparent 2%, #0008 40%, black 72%);
+}
+
+.battery-hero-media .dashboard-video-ready { opacity: .63; }
+.battery-hero-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #09152a9e, transparent 80%);
+}
+
+@media (max-width: 740px) {
+  .battery-hero-media video {
+    mask-image: linear-gradient(transparent, black 52%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .battery-hero-media video { transition: opacity .55s ease-out; }
+
+  .app-shell .dashboard-revealed {
+    animation: dashboard-section-in .5s cubic-bezier(.2,.65,.25,1) backwards;
+  }
+
+  :is(.battery-overview,.battery-start,.battery-research,.intro-section) {
+    background-image: radial-gradient(ellipse at 60% 0%, #45cde71b, transparent 67%);
+    background-repeat: no-repeat;
+    background-size: 100% 86px;
+  }
+
+  :is(.intro-page,.app-page) .button {
+    transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+  }
+
+  :is(.intro-page,.app-page) .button:not(:disabled):is(:hover,:focus-visible) {
+    box-shadow: 0 0 0 1px var(--led-teal), 0 0 18px color-mix(in srgb, var(--led-blue) 42%, transparent);
+  }
+
+  :is(.battery-option,.battery-workspace-link,.intro-tools > a):is(:hover,:focus-visible) .battery-option-icon,
+  .intro-tools > a:is(:hover,:focus-visible) .intro-tool-icon {
+    animation: dashboard-icon-in .36s ease-out;
+  }
+}
+
+@keyframes dashboard-section-in {
+  from { opacity: .45; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dashboard-icon-in {
+  50% { transform: translateY(-3px); filter: drop-shadow(0 0 5px var(--led-blue)); }
+}

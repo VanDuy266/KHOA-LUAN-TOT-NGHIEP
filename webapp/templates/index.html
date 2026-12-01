@@ -14,7 +14,7 @@
 <script defer src="{{ url_for('static',filename='workbench.js') }}?v={{ version }}"></script>
 <script defer src="{{ url_for('static',filename='app.js') }}?v={{ version }}"></script>
 </head>
-<body class="app-page">
+<body class="app-page" data-hero-video="{{ url_for('static',filename='intro-led.mp4') }}?v={{ version }}">
 <a class="skip" href="#content">Đến nội dung chính</a>
 <div class="app-shell">
 <aside class="sidebar" aria-label="Điều hướng chính">
