@@ -17,11 +17,15 @@
     <div class="intro-nav" role="navigation" aria-label="Điều hướng giới thiệu">
       <a class="intro-section-link" href="#quy-trinh">Quy trình</a>
       <a class="intro-section-link" href="#chuc-nang">Chức năng</a>
-      <a class="button primary" href="{{ url_for('home') }}">Vào hệ thống <span aria-hidden="true">→</span></a>
+      <a class="button intro-back" id="intro-back" href="{{ url_for('home') }}"><span aria-hidden="true">←</span> Quay lại ứng dụng</a>
     </div>
   </header>
   <main class="intro-main" id="intro-content">
     <section class="intro-hero" aria-labelledby="intro-title">
+      <div class="intro-led-background" aria-hidden="true">
+        <video id="intro-led-video" muted loop playsinline preload="none" tabindex="-1"
+          data-src="{{ url_for('static',filename='intro-led.mp4') }}?v={{ version }}"></video>
+      </div>
       <div class="intro-hero-copy">
         <h1 id="intro-title">Từ dữ liệu đo đến <em>sức khỏe pin.</em></h1>
         <p>Vincent D giúp bạn xem pin xe điện còn giữ được bao nhiêu dung lượng, so sánh mô hình SOH và xuất báo cáo từ dữ liệu đã phân tích.</p>
@@ -52,6 +56,7 @@
         <div class="intro-trend-caption"><span>SOH tham chiếu từ dung lượng xả SDU</span><strong>{{ chart.last_soh }}% <small>ở chu kỳ cuối</small></strong></div>
       </figure>
       {% endif %}
+      <button class="button intro-motion-toggle" id="intro-motion-toggle" type="button" hidden>Tạm dừng hiệu ứng</button>
     </section>
     <section class="intro-section" data-intro-reveal id="du-lieu" aria-labelledby="intro-data-title">
       <h2 id="intro-data-title">Dữ liệu nghiên cứu</h2>
@@ -91,19 +96,55 @@
   </main>
   <footer class="intro-footer"><strong>Vincent D</strong><span>Nguyễn Văn Duy · Trường Đại học Nguyễn Tất Thành</span><a href="{{ url_for('home') }}#profile">Thông tin đề tài</a></footer>
   <script>
-    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const integer = new Intl.NumberFormat('vi-VN');
-      const decimal = new Intl.NumberFormat('vi-VN',{minimumFractionDigits:3,maximumFractionDigits:3});
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    const motionToggle = document.getElementById('intro-motion-toggle');
+    const video = document.getElementById('intro-led-video');
+    const effects = document.querySelectorAll('[data-intro-reveal]');
+    const integer = new Intl.NumberFormat('vi-VN');
+    const decimal = new Intl.NumberFormat('vi-VN',{minimumFractionDigits:3,maximumFractionDigits:3});
+    let manuallyPaused = false;
+    let heroVisible = true;
+    const motionAllowed = () => !motionPreference.matches && !manuallyPaused;
+    const syncVideo = () => {
+      if (!motionAllowed() || !heroVisible || document.hidden) {
+        video.pause();
+        return;
+      }
+      if (!video.getAttribute('src')) video.src = video.dataset.src;
+      video.play().catch(() => {});
+    };
+    video.addEventListener('playing', () => video.classList.add('intro-video-ready'));
+    const syncMotion = () => {
+      const allowed = motionAllowed();
+      document.body.classList.toggle('intro-motion-off', !allowed);
+      motionToggle.hidden = motionPreference.matches;
+      motionToggle.textContent = allowed ? 'Tạm dừng hiệu ứng' : 'Bật hiệu ứng';
+      syncVideo();
+    };
+    motionToggle.addEventListener('click', () => {
+      manuallyPaused = !manuallyPaused;
+      syncMotion();
+    });
+    motionPreference.addEventListener('change',syncMotion);
+    document.addEventListener('visibilitychange',syncVideo);
+
+    if ('IntersectionObserver' in window) {
+      const visibleHero = new IntersectionObserver(([entry]) => {
+        heroVisible = entry.isIntersecting;
+        syncVideo();
+      });
+      visibleHero.observe(document.querySelector('.intro-hero'));
       const observer = new IntersectionObserver(entries => {
         for (const { isIntersecting,target } of entries) {
           if (!isIntersecting) continue;
           observer.unobserve(target);
+          if (!motionAllowed()) continue;
           target.classList.add('intro-revealed');
           const values = [...target.querySelectorAll('[data-intro-count]')];
           if (!values.length) continue;
           const start = performance.now();
           const frame = now => {
-            const progress = Math.min(1, Math.max(0, (now - start) / 850));
+            const progress = motionAllowed() ? Math.min(1, Math.max(0, (now - start) / 850)) : 1;
             const amount = 1 - (1 - progress) ** 3;
             for (const value of values) {
               const format = value.dataset.introDigits === '3' ? decimal : integer;
@@ -114,8 +155,9 @@
           requestAnimationFrame(frame);
         }
       },{threshold:0.1});
-      document.querySelectorAll('[data-intro-reveal]').forEach(section => observer.observe(section));
+      effects.forEach(section => observer.observe(section));
     }
+    syncMotion();
   </script>
 </body>
 </html>
