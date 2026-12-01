@@ -1228,3 +1228,40 @@ html::-webkit-scrollbar,
   }
   .intro-hero-copy h1 > em { animation-delay: 110ms; }
 }
+
+.intro-phase-picker:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 14px 4px;
+}
+
+.intro-phase-picker button {
+  padding: 7px 12px;
+  border: 1px solid #486681;
+  border-radius: 999px;
+  color: #dbe8f8;
+  background: #122742;
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.intro-phase-picker button[aria-pressed="true"] {
+  border-color: #98f4eb;
+  color: #c1fff3;
+  background: #214959;
+  box-shadow: 0 0 14px #6df5e53d;
+}
+
+.intro-phase-picker button[data-intro-phase="second_life"][aria-pressed="true"] {
+  border-color: #e0b0fc;
+  color: #f3dbff;
+  background: #412e60;
+  box-shadow: 0 0 14px #cf93ff48;
+}
+
+#intro-trend-plot[data-phase="second_life"] .intro-trend-line { stroke: #dfaafd; }
+#intro-trend-plot[data-phase="second_life"] #intro-trend-fill { fill: #c978fa24; }
+.intro-cycle-label label { line-height: 1.35; }
+.intro-cycle-label button { flex-shrink: 0; }

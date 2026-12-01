@@ -39,8 +39,15 @@
       <figure class="intro-scoreboard intro-trend" data-intro-reveal>
         <div class="intro-led-track" aria-hidden="true"></div>
         <div class="intro-energy-mark" aria-hidden="true" style="--intro-charge:{{ chart.samples[-1].soh }}%"><span></span></div>
-        <figcaption><strong>SOH theo chu kỳ xả</strong><span>SDU_01 · Giai đoạn đầu</span></figcaption>
-        <svg viewBox="0 0 540 246" role="img" aria-labelledby="intro-plot-title intro-plot-description">
+        <figcaption><strong>SOH theo chu kỳ xả</strong><span>Pin thử nghiệm SDU_01</span></figcaption>
+        {% if charts|length > 1 %}
+        <div class="intro-phase-picker" role="group" aria-label="Giai đoạn sử dụng" hidden>
+          {% for phase, series in charts.items() %}
+          <button type="button" data-intro-phase="{{ phase }}" aria-pressed="{{ 'true' if phase == 'primary' else 'false' }}">{{ series.label }}</button>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <svg id="intro-trend-plot" viewBox="0 0 540 246" role="img" aria-labelledby="intro-plot-title intro-plot-description">
           <title id="intro-plot-title">SOH tham chiếu của pin SDU_01 theo chu kỳ xả</title>
           <desc id="intro-plot-description">Từ chu kỳ {{ chart.start }} đến {{ chart.end }}. SOH ở chu kỳ cuối là {{ chart.last_soh }} phần trăm.</desc>
           <defs>
@@ -53,17 +60,17 @@
           <text x="39" y="{{ y + 4 }}" text-anchor="end">{{ label }}%</text>
           {% endfor %}
           <g clip-path="url(#intro-trend-window)">
-            <polygon points="48,209 {{ chart.points }} 518,209" fill="url(#intro-trend-area)"/>
-            <polyline class="intro-trend-line" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
+            <polygon id="intro-trend-fill" points="48,209 {{ chart.points }} 518,209" fill="url(#intro-trend-area)"/>
+            <polyline id="intro-trend-stroke" class="intro-trend-line" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
           </g>
           <line id="intro-cycle-guide" x1="518" x2="518" y1="{{ chart.last_y }}" y2="209" stroke="#a5fbe0" stroke-opacity=".6" stroke-dasharray="4 4"/>
           <circle class="intro-trend-pulse" id="intro-cycle-pulse" cx="518" cy="{{ chart.last_y }}" r="9" fill="none" stroke="#a5fbe0"/>
           <circle id="intro-cycle-dot" cx="518" cy="{{ chart.last_y }}" r="5" fill="#e7ffff" stroke="#56dbed" stroke-width="2"/>
-          <text x="48" y="232">{{ chart.start }}</text><text x="283" y="232" text-anchor="middle">Chu kỳ xả</text><text x="518" y="232" text-anchor="end">{{ chart.end }}</text>
+          <text id="intro-axis-start" x="48" y="232">{{ chart.start }}</text><text x="283" y="232" text-anchor="middle">Chu kỳ xả</text><text id="intro-axis-end" x="518" y="232" text-anchor="end">{{ chart.end }}</text>
         </svg>
         <div class="intro-cycle-controls" id="intro-cycle-controls" hidden>
           <div class="intro-cycle-label">
-            <label for="intro-cycle">Chọn chu kỳ xả</label>
+            <label for="intro-cycle">Chọn chu kỳ trên thanh hoặc biểu đồ</label>
             <button id="intro-trend-replay" class="button small" type="button">Phát lại biểu đồ</button>
           </div>
           <input id="intro-cycle" type="range" min="0" max="{{ chart.samples|length - 1 }}" value="{{ chart.samples|length - 1 }}" step="1"
@@ -74,7 +81,7 @@
           <div><dt>SOH tham chiếu</dt><dd id="intro-cycle-soh">{{ chart.last_soh }}%</dd></div>
           <div><dt>Dung lượng xả đo</dt><dd id="intro-cycle-capacity">{{ chart.last_capacity }} Ah</dd></div>
         </dl>
-        <script type="application/json" id="intro-cycle-data">{{ chart.samples|tojson }}</script>
+        <script type="application/json" id="intro-cycle-data">{{ charts|tojson }}</script>
       </figure>
       {% endif %}
     </section>
@@ -185,7 +192,8 @@
     }
     const cycleData = document.getElementById('intro-cycle-data');
     if (cycleData) {
-      const readings = JSON.parse(cycleData.textContent);
+      const series = JSON.parse(cycleData.textContent);
+      let readings = series.primary.samples;
       const control = document.getElementById('intro-cycle');
       const percent = new Intl.NumberFormat('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2});
       const marker = document.getElementById('intro-cycle-dot');
@@ -198,7 +206,15 @@
       const numberOutput = document.getElementById('intro-cycle-number');
       const sohOutput = document.getElementById('intro-cycle-soh');
       const capacityOutput = document.getElementById('intro-cycle-capacity');
-      const lastIndex = readings.length - 1;
+      const plot = document.getElementById('intro-trend-plot');
+      const phasePicker = document.querySelector('.intro-phase-picker');
+      const phaseButtons = [...document.querySelectorAll('[data-intro-phase]')];
+      const plotStroke = document.getElementById('intro-trend-stroke');
+      const plotFill = document.getElementById('intro-trend-fill');
+      const plotDescription = document.getElementById('intro-plot-description');
+      const axisStart = document.getElementById('intro-axis-start');
+      const axisEnd = document.getElementById('intro-axis-end');
+      let lastIndex = readings.length - 1;
       let flash, animationFrame;
       let hasInteracted = false;
       document.getElementById('intro-cycle-controls').hidden = false;
@@ -253,6 +269,37 @@
         hasInteracted=true;
         stopPlayback();
       };
+      for (const button of phaseButtons) {
+        button.onclick = () => {
+          if (button.getAttribute('aria-pressed') === 'true') return;
+          takeControl();
+          const phase = button.dataset.introPhase;
+          const selected = series[phase];
+          for (const option of phaseButtons) option.setAttribute('aria-pressed', String(option === button));
+          readings = selected.samples;
+          lastIndex = readings.length - 1;
+          control.max = String(lastIndex);
+          plot.dataset.phase = phase;
+          plotStroke.setAttribute('points', selected.points);
+          plotFill.setAttribute('points', '48,209 ' + selected.points + ' 518,209');
+          axisStart.textContent = selected.start;
+          axisEnd.textContent = selected.end;
+          plotDescription.textContent = selected.label + '. Từ chu kỳ ' + selected.start + ' đến ' + selected.end
+            + '. SOH ở chu kỳ cuối là ' + selected.last_soh + ' phần trăm.';
+          startPlayback();
+        };
+      }
+      if (phasePicker) phasePicker.hidden = false;
+      plot.addEventListener('click', event => {
+        const matrix = plot.getScreenCTM();
+        if (!matrix) return;
+        const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+        if (x < 48 || x > 518 || y < 26 || y > 209) return;
+        takeControl();
+        const index = readings.reduce((closest, reading, candidate) =>
+          Math.abs(reading.x - x) < Math.abs(readings[closest].x - x) ? candidate : closest, 0);
+        showReading(index);
+      });
       control.addEventListener('pointerdown',takeControl);
       control.addEventListener('keydown',event => {
         if (['Home','End','PageUp','PageDown','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))takeControl();

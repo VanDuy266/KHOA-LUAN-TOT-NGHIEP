@@ -163,34 +163,41 @@ def introduction():
         best = min(benchmarks[source]["rows"], key=lambda row: row["macro_mae"])
         scores.append((label, MODEL_NAMES.get(best["model"], best["model"]), f'{best["macro_mae"]:.3f}'.replace(".", ",")))
     data = table("reports/features.csv")
-    sample = data.loc[(data.battery == "SDU_01") & (data.phase == "primary"), ["cycle", "soh_pct", "capacity_ah"]]
-    sample = sample.dropna().sort_values("cycle")
-    chart = None
-    if len(sample) >= 2 and sample.cycle.iloc[-1] > sample.cycle.iloc[0]:
-        start, end = int(sample.cycle.iloc[0]), int(sample.cycle.iloc[-1])
-        low = math.floor(sample.soh_pct.min() / 10) * 10
-        high = max(low + 10, math.ceil(sample.soh_pct.max() / 10) * 10)
-        points = [
-            {
-                "x": round(48 + (row.cycle - start) / (end - start) * 470, 2),
-                "y": round(209 - (row.soh_pct - low) / (high - low) * 183, 2),
-                "cycle": int(row.cycle),
-                "soh": round(row.soh_pct, 2),
-                "capacity": round(row.capacity_ah, 3),
+    cell = data.loc[data.battery == "SDU_01", ["phase", "cycle", "soh_pct", "capacity_ah"]].dropna()
+    charts = {}
+    if not cell.empty:
+        low = math.floor(cell.soh_pct.min() / 10) * 10
+        high = max(low + 10, math.ceil(cell.soh_pct.max() / 10) * 10)
+        ticks = [(value, 209 - (value - low) / (high - low) * 183) for value in range(low, high + 1, 10)]
+        for phase, label in PHASES.items():
+            sample = cell[cell.phase == phase].sort_values("cycle")
+            if len(sample) < 2 or sample.cycle.iloc[-1] <= sample.cycle.iloc[0]:
+                continue
+            start, end = int(sample.cycle.iloc[0]), int(sample.cycle.iloc[-1])
+            points = [
+                {
+                    "x": round(48 + (row.cycle - start) / (end - start) * 470, 2),
+                    "y": round(209 - (row.soh_pct - low) / (high - low) * 183, 2),
+                    "cycle": int(row.cycle),
+                    "soh": round(row.soh_pct, 2),
+                    "capacity": round(row.capacity_ah, 3),
+                }
+                for row in sample.itertuples()
+            ]
+            charts[phase] = {
+                "label": label,
+                "points": " ".join(f'{point["x"]},{point["y"]}' for point in points),
+                "samples": points,
+                "ticks": ticks,
+                "start": start,
+                "end": end,
+                "last_y": points[-1]["y"],
+                "last_soh": f'{points[-1]["soh"]:.2f}'.replace(".", ","),
+                "last_capacity": f'{points[-1]["capacity"]:.3f}'.replace(".", ","),
             }
-            for row in sample.itertuples()
-        ]
-        chart = {
-            "points": " ".join(f'{point["x"]},{point["y"]}' for point in points),
-            "samples": points,
-            "ticks": [(value, 209 - (value - low) / (high - low) * 183) for value in range(low, high + 1, 10)],
-            "start": start,
-            "end": end,
-            "last_y": points[-1]["y"],
-            "last_soh": f'{points[-1]["soh"]:.2f}'.replace(".", ","),
-            "last_capacity": f'{points[-1]["capacity"]:.3f}'.replace(".", ","),
-        }
-    return render_template("introduction.html", version=frontend_version(), metrics=metrics, scores=scores, chart=chart)
+    chart = charts.get("primary")
+    return render_template("introduction.html", version=frontend_version(), metrics=metrics, scores=scores,
+                           chart=chart, charts=charts)
 
 
 def frontend_version():
