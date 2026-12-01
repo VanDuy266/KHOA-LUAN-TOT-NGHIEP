@@ -715,3 +715,14 @@ button.battery-option {
 .battery-result-highlight p + p {
   margin-top: 4px;
 }
+
+/* Hide the page and navigation scrollbar tracks while keeping native scrolling. */
+html,
+#navigation {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+#navigation::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
