@@ -1023,3 +1023,88 @@ html::-webkit-scrollbar,
   from { transform: translateX(-18%) scaleX(.45); opacity: .35; }
   to { transform: translateX(0) scaleX(1); opacity: 1; }
 }
+
+.intro-led-background video {
+  filter: saturate(1.38) brightness(1.32);
+  mask-image: linear-gradient(100deg, #0002, #000 41%, #000 86%, #0005);
+}
+.intro-led-background .intro-video-ready { opacity: .95; }
+.intro-led-background::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(90deg,#0b1529b0,transparent 67%);
+}
+.intro-led-track {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#548fce55,#9bffed,#6ed8ff50,#628ffb6b);
+  background-size: 260% 100%;
+  mask: linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.intro-energy-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  margin-bottom: 9px;
+  padding: 4px;
+  border: 1px solid #5eaaa8;
+  border-radius: 6px;
+}
+.intro-energy-mark i {
+  width: 11px;
+  height: 12px;
+  border-radius: 2px;
+  background: #8bf8d9;
+  box-shadow: 0 0 9px #71f5e59c;
+}
+.intro-trend-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: .6;
+}
+.intro-demo {
+  display: grid;
+  grid-template-columns: minmax(0,.72fr) minmax(0,1.3fr);
+  align-items: center;
+  gap: clamp(16px,4vw,45px);
+  padding: clamp(16px,3.5vw,38px);
+  border: 1px solid #6eafda54;
+  border-radius: 20px;
+  background: linear-gradient(145deg,#152641,#122d46);
+  box-shadow: var(--shadow);
+}
+.intro-demo-copy p { color: var(--muted); }
+.intro-demo video {
+  display: block;
+  width: 100%;
+  border: 1px solid #87cced52;
+  border-radius: 12px;
+  background: #0a1526;
+}
+@media (max-width: 760px) {
+  .intro-demo { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro-page:not(.intro-motion-off) .intro-trend.intro-revealed .intro-led-track {
+    animation: intro-led-travel 4.6s ease-in-out infinite alternate;
+  }
+  .intro-page:not(.intro-motion-off) .intro-revealed .intro-energy-mark i {
+    animation: intro-energy-charge 2.6s ease-in-out infinite;
+  }
+  .intro-energy-mark i:nth-child(2) { animation-delay: 130ms !important; }
+  .intro-energy-mark i:nth-child(3) { animation-delay: 260ms !important; }
+  .intro-energy-mark i:nth-child(4) { animation-delay: 390ms !important; }
+  .intro-energy-mark i:nth-child(5) { animation-delay: 520ms !important; }
+  .intro-page:not(.intro-motion-off) .intro-revealed .intro-trend-pulse {
+    animation: intro-point-pulse 2.4s ease-out infinite;
+  }
+}
+@keyframes intro-led-travel { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes intro-energy-charge { 0%,100% { opacity: .38; } 35%,68% { opacity: 1; } }
+@keyframes intro-point-pulse { from { opacity: .72; transform: scale(.7); } to { opacity: 0; transform: scale(1.7); } }

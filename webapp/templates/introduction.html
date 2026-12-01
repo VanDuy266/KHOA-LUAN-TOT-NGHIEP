@@ -16,7 +16,7 @@
     <a class="intro-brand" href="{{ url_for('introduction') }}"><img src="/assets/logo.png" width="42" height="42" alt=""><span><strong>Vincent D</strong><small>Phân tích sức khỏe pin xe điện</small></span></a>
     <div class="intro-nav" role="navigation" aria-label="Điều hướng giới thiệu">
       <a class="intro-section-link" href="#quy-trinh">Quy trình</a>
-      <a class="intro-section-link" href="#chuc-nang">Chức năng</a>
+      <a class="intro-section-link" href="#video-demo">Video demo</a>
       <a class="button intro-back" id="intro-back" href="{{ url_for('home') }}"><span aria-hidden="true">←</span> Quay lại ứng dụng</a>
     </div>
   </header>
@@ -31,11 +31,13 @@
         <p>Vincent D giúp bạn xem pin xe điện còn giữ được bao nhiêu dung lượng, so sánh mô hình SOH và xuất báo cáo từ dữ liệu đã phân tích.</p>
         <div class="actions">
           <a class="button primary" href="{{ url_for('home') }}">Vào hệ thống <span aria-hidden="true">→</span></a>
-          <a class="intro-hero-link" href="#chuc-nang">Khám phá chức năng <span aria-hidden="true">↓</span></a>
+          <a class="intro-hero-link" href="#video-demo">Xem video demo <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       {% if chart %}
       <figure class="intro-scoreboard intro-trend" data-intro-reveal>
+        <div class="intro-led-track" aria-hidden="true"></div>
+        <div class="intro-energy-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <figcaption><strong>SOH theo chu kỳ xả</strong><span>SDU_01 · Giai đoạn đầu</span></figcaption>
         <svg viewBox="0 0 540 246" role="img" aria-labelledby="intro-plot-title intro-plot-description">
           <title id="intro-plot-title">SOH tham chiếu của pin SDU_01 theo chu kỳ xả</title>
@@ -50,6 +52,7 @@
           {% endfor %}
           <polygon points="48,209 {{ chart.points }} 518,209" fill="url(#intro-trend-area)"/>
           <polyline class="intro-trend-line" pathLength="1" points="{{ chart.points }}" fill="none" stroke="url(#intro-trend-line)" stroke-width="3" stroke-linejoin="round"/>
+          <circle class="intro-trend-pulse" cx="518" cy="{{ chart.last_y }}" r="9" fill="none" stroke="#a5fbe0"/>
           <circle cx="518" cy="{{ chart.last_y }}" r="5" fill="#a5fbe0" stroke="#11233f" stroke-width="2"/>
           <text x="48" y="232">{{ chart.start }}</text><text x="283" y="232" text-anchor="middle">Chu kỳ xả</text><text x="518" y="232" text-anchor="end">{{ chart.end }}</text>
         </svg>
@@ -66,6 +69,18 @@
         {% endfor %}
       </dl>
       <div class="intro-source-links"><a href="https://doi.org/10.5281/zenodo.14859405">Nguồn SDU →</a><a href="https://doi.org/10.1016/j.apenergy.2023.120954">Nghiên cứu BAIC →</a></div>
+    </section>
+    <section class="intro-section intro-demo" id="video-demo" data-intro-reveal aria-labelledby="intro-demo-title">
+      <div class="intro-demo-copy">
+        <h2 id="intro-demo-title">Xem Vincent D hoạt động</h2>
+        <p>Video minh họa ba màn hình thực tế: trang chủ, kết quả phân tích mẫu SDU và bảng so sánh mô hình.</p>
+        <a class="button primary" href="{{ url_for('home') }}">Thử trên web <span aria-hidden="true">→</span></a>
+      </div>
+      <video controls playsinline preload="none" aria-label="Video demo Vincent D"
+        poster="{{ url_for('static',filename='intro-demo.webp') }}?v={{ version }}"
+        src="{{ url_for('static',filename='intro-demo.mp4') }}?v={{ version }}">
+        <a href="{{ url_for('static',filename='intro-demo.mp4') }}">Tải video demo Vincent D</a>
+      </video>
     </section>
     <section class="intro-section" data-intro-reveal aria-labelledby="intro-results-title">
       <h2 id="intro-results-title">Kết quả kiểm thử mô hình</h2>
