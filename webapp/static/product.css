@@ -788,8 +788,6 @@ html::-webkit-scrollbar,
   border-radius: 16px;
   background: #102640c9;
 }
-.intro-scoreboard dl { margin: 10px 0; }
-.intro-scoreboard dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 10px 0; border-top: 1px solid #a3d6e640; }
 .intro-scoreboard dt { font-weight: 700; }
 .intro-scoreboard small { display: block; color: #d0e3f2; }
 .intro-scoreboard dd { margin: 0; color: var(--intro-accent); font-weight: 750; font-size: 1.75rem; }
@@ -811,7 +809,16 @@ html::-webkit-scrollbar,
 .intro-stats dt { color: var(--muted); }
 .intro-stats dd { margin: 4px 0 0; color: var(--accent); font-size: clamp(24px,3.5vw,46px); font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .intro-source-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
-.intro-tools > a { color: var(--text); }
+.intro-stats > div,
+.intro-results > div {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.intro-tools > a {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  color: var(--text);
+}
 .intro-tools > a:hover { border-color: var(--accent); }
 .intro-tools p { color: var(--muted); }
 .intro-tools > a > span:last-child { color: var(--accent); font-weight: 700; }
@@ -1105,11 +1112,14 @@ html::-webkit-scrollbar,
 .intro-cycle-readouts {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 9px;
+  gap: clamp(5px,1.2vw,10px);
   margin: 0;
 }
 .intro-cycle-readouts > div {
-  padding: 8px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 5px;
+  padding: clamp(6px,1.2vw,13px);
   border: 1px solid #83cbd43d;
   border-radius: 8px;
   background: #10223c;
@@ -1117,10 +1127,14 @@ html::-webkit-scrollbar,
 .intro-cycle-readouts dt {
   color: #b9cbe2;
   font-size: clamp(.72rem,1.3vw,.88rem);
+  line-height: 1.25;
 }
 .intro-cycle-readouts dd {
-  margin: 2px 0 0;
+  margin: 0;
   color: #a5fbe0;
+  line-height: 1.15;
+  font-size: clamp(.92rem,1.7vw,1.65rem);
+  white-space: nowrap;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
@@ -1165,15 +1179,6 @@ html::-webkit-scrollbar,
 .intro-trend svg { overflow: visible; }
 .intro-trend-line { filter: drop-shadow(0 0 3px #62deff98); }
 #intro-cycle-dot { filter: drop-shadow(0 0 6px #94fcf2); }
-.intro-cycle-readouts dt {
-  min-block-size: 2.5em;
-  line-height: 1.25;
-}
-.intro-cycle-readouts dd {
-  line-height: 1.25;
-  font-size: clamp(.83rem,1.25vw,1rem);
-  overflow-wrap: anywhere;
-}
 .intro-nav .intro-back { font-weight: 750; }
 @media (max-width: 760px) {
   .intro-hero-copy > p { margin-top: 14px; }
