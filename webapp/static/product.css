@@ -730,13 +730,14 @@ html::-webkit-scrollbar,
 .intro-page {
   --intro-ink: #f0f7ff;
   --intro-accent: #a5fbe0;
+  --intro-gutter: clamp(20px, 3.1vw, 56px);
   min-height: 100vh;
 }
 .intro-page :is(a:not(.skip),.button) { text-decoration: none; }
 .intro-header,
 .intro-main,
 .intro-footer {
-  width: min(100% - 40px,1160px);
+  width: min(100% - 2 * var(--intro-gutter), 1600px);
   margin-inline: auto;
 }
 .intro-header,
@@ -755,7 +756,7 @@ html::-webkit-scrollbar,
 .intro-brand img { border-radius: 10px; }
 .intro-nav { flex-wrap: wrap; }
 .intro-nav a:not(.button) { color: var(--text); }
-.intro-main { padding: 0 0 32px; min-height: auto; }
+.intro-main { max-width: none; padding: 0 0 32px; min-height: auto; }
 .intro-hero {
   display: grid;
   grid-template-columns: minmax(0,1.3fr) minmax(240px,1fr);
@@ -872,9 +873,10 @@ html::-webkit-scrollbar,
   box-shadow: 0 8px 22px #26bfa233;
 }
 .intro-hero {
-  grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);
+  grid-template-columns: minmax(0,1fr) minmax(0,1.16fr);
+  gap: clamp(24px,3.5vw,64px);
   min-height: clamp(420px,66vh,680px);
-  padding: clamp(32px,7vw,86px) 0;
+  padding: clamp(32px,4.5vw,72px) 0;
   border: 0;
   border-radius: 0;
   background: none;
