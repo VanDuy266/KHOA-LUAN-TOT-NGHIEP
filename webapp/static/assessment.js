@@ -107,7 +107,7 @@ function assessmentHome(token){
     <section class="battery-overview" aria-labelledby="battery-overview-title">
       <div class="battery-overview-heading">
         <div><h2 id="battery-overview-title">Vincent D qua số liệu</h2><p>Dữ liệu thử nghiệm SDU</p></div>
-        <a class="button" href="#evaluation">Xem so sánh mô hình <span aria-hidden="true">→</span></a>
+        <a class="button" href="#guide">Định dạng tệp <span aria-hidden="true">→</span></a>
       </div>
       <div id="battery-overview-metrics" aria-busy="true"><p role="status">Đang tải số liệu…</p></div>
     </section>
@@ -124,10 +124,16 @@ function assessmentHome(token){
     </section>
     <section class="battery-research">
       <h2>Kết quả và mô hình</h2>
-      <div class="actions">
-        <a class="button" href="#evaluation">So sánh mô hình</a>
-        <a class="button" href="#training">Thử huấn luyện</a>
-        <a class="button" href="#history">Xem lịch sử</a>
+      <div class="battery-workspace-links">
+        ${[
+          ['evaluation','bar-chart-line','So sánh mô hình','Xem sai số trên SDU và BAIC'],
+          ['training','activity','Thử huấn luyện','Chạy mẫu SDU hoặc dùng CSV của bạn'],
+          ['history','clock-history','Xem lịch sử','Mở lại, đối chiếu hoặc sao lưu hồ sơ'],
+        ].map(([route,icon,title,detail])=>`<a class="battery-workspace-link" href="#${route}">
+          <span class="battery-option-icon" aria-hidden="true" style="--option-icon:url('/static/icons/${icon}.svg')"></span>
+          <span><strong>${title}</strong><small>${detail}</small></span>
+          <span class="battery-workspace-arrow" aria-hidden="true">↗</span>
+        </a>`).join('')}
       </div>
     </section>`,token))return;
   loadHomeMetrics(token);

@@ -429,3 +429,204 @@ button.battery-option {
 @media (max-width: 1050px) {
   .battery-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+/* Dashboard theme */
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --sidebar: #fbfdff;
+  --text: #12233e;
+  --muted: #51647b;
+  --line: #dce5ef;
+  --soft: #e4f1f6;
+  --accent: #086b79;
+  --green: #117851;
+  --shadow: 0 8px 24px #28486e0d;
+}
+:root[data-theme=dark] {
+  --bg: #0c1422;
+  --surface: #131e31;
+  --sidebar: #0f1929;
+  --text: #edf5ff;
+  --muted: #b5c7dc;
+  --line: #2c3d56;
+  --soft: #1b3548;
+  --accent: #7ee6e7;
+  --green: #a9f3c7;
+  --shadow: 0 8px 24px #05090f28;
+}
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main {
+  max-width: 1280px;
+}
+.topbar {
+  background: var(--sidebar);
+  border-bottom-color: var(--line);
+}
+nav a {
+  border-radius: 9px;
+}
+nav a.active {
+  color: var(--accent);
+}
+.panel,
+.assessment-card,
+.analysis-form {
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+#content .button {
+  border-radius: 9px;
+}
+.battery-intro {
+  gap: clamp(24px, 4vw, 58px);
+  padding: clamp(22px, 4vw, 52px);
+  border-color: #25445c;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 90% 5%, #146365 0%, transparent 64%), #101e38;
+  box-shadow: 0 18px 32px #101e3821;
+}
+.battery-intro::before {
+  background-image: linear-gradient(#8ee9ff1c 1px, transparent 1px), linear-gradient(90deg, #8ee9ff1c 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.battery-intro h1 {
+  color: #f0f7ff;
+  font-size: clamp(32px, 4.35vw, 64px);
+}
+.battery-intro h1 em,
+#battery-soh,
+.battery-calculator-link {
+  color: #99f3e0;
+}
+.battery-hero-copy p {
+  color: #cadbeb;
+}
+.battery-intro .button.primary {
+  color: #102836;
+  background: #96f3e2;
+  border-color: #96f3e2;
+}
+.battery-calculator {
+  border-color: #9ce3e657;
+  background: #102640e3;
+  box-shadow: 0 18px 45px #06182b80;
+}
+.battery-calculator-fields input {
+  background: #182e46;
+  border-color: #608597;
+}
+.battery-meter {
+  background: #0a1c31;
+  border-color: #67b5ba;
+}
+.battery-meter span {
+  background: repeating-linear-gradient(90deg, transparent 0 14px, #101e382b 14px 16px), linear-gradient(90deg,#38b5d1,#a9f6d2);
+}
+.battery-overview {
+  margin: 29px 0 34px;
+}
+.battery-overview-heading h2,
+.battery-start h2,
+.battery-research h2 {
+  font-size: clamp(21px,2.15vw,28px);
+  letter-spacing: -.025em;
+}
+.battery-metric,
+button.battery-option,
+.battery-workspace-link {
+  box-shadow: var(--shadow);
+}
+.battery-metric {
+  position: relative;
+  overflow: hidden;
+}
+.battery-metric::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg,#178a91,#6ad5c0);
+}
+.battery-metric:nth-child(even)::before {
+  background: linear-gradient(90deg,#477dc9,#88bceb);
+}
+.battery-metric dd {
+  letter-spacing: -.035em;
+}
+.battery-options,
+.battery-workspace-links {
+  gap: 14px;
+}
+button.battery-option {
+  min-height: 135px;
+  border-radius: 14px;
+}
+.battery-workspace-links {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.battery-workspace-link {
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr) auto;
+  gap: 11px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--text);
+}
+#content .battery-workspace-link:hover {
+  border-color: var(--accent);
+}
+.battery-workspace-link small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.battery-workspace-arrow {
+  color: var(--accent);
+}
+@media (max-width: 1050px) {
+  .battery-workspace-links { grid-template-columns: minmax(0,1fr); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .battery-intro::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -15% -30%;
+    pointer-events: none;
+    background: linear-gradient(112deg,transparent 42%,#a2fff52b 50%,transparent 58%);
+    animation: dashboard-sweep 1.35s ease-out both;
+  }
+  .battery-calculator,
+  .battery-metric {
+    animation: dashboard-rise .44s ease-out backwards;
+  }
+  .battery-metric:nth-child(2) { animation-delay: 55ms; }
+  .battery-metric:nth-child(3) { animation-delay: 110ms; }
+  .battery-metric:nth-child(4) { animation-delay: 165ms; }
+  .battery-workspace-link,
+  .battery-workspace-arrow {
+    transition: transform .2s ease-out, border-color .2s ease-out;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .battery-workspace-link:hover { transform: translateY(-3px); }
+  .battery-workspace-link:hover .battery-workspace-arrow { transform: translate(2px,-2px); }
+}
+@keyframes dashboard-sweep {
+  from { opacity: 0; transform: translateX(-28%); }
+  30% { opacity: .72; }
+  to { opacity: 0; transform: translateX(32%); }
+}
+@keyframes dashboard-rise {
+  from { opacity: .35; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
