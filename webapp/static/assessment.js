@@ -89,12 +89,44 @@ function assessmentHome(token){
       </div>
       <div class="battery-hero-copy">
         <h1>Pin còn bao nhiêu <em>dung lượng?</em></h1>
-        <p>Đọc sức khỏe pin từ số đo hoặc tệp dữ liệu. Xem kết quả, lưu lịch sử và tải báo cáo.</p>
+        <p>Phân tích số đo, xem sức khỏe pin (SOH) và lưu kết quả để đối chiếu.</p>
         <div class="actions">
-          <a class="button primary" href="#battery-start-title" id="battery-choose">Chọn dữ liệu</a>
+          <a class="button primary" href="#battery-start-title" id="battery-choose">Các loại dữ liệu hỗ trợ</a>
           <button class="button" type="button" id="battery-demo">Xem pin mẫu SDU</button>
         </div>
         <p class="sample-disclosure">Mẫu SDU đã tham gia huấn luyện.</p>
+      </div>
+      <form class="dashboard-model-picker" id="dashboard-model-picker">
+        <div><h2>Dự đoán sức khỏe pin</h2><p>Chọn nguồn và mô hình để bắt đầu.</p></div>
+        ${select('dashboard-source','Nguồn dữ liệu',[{value:'sdu',label:'Pin SDU'},{value:'bms',label:'Xe BAIC'}],overview.predictionSource||'sdu')}
+        ${select('dashboard-model','Mô hình',assessmentModels.sdu,'Random Forest')}
+        <div class="dashboard-model-actions">
+          <button class="button primary" type="submit">Dùng dữ liệu của tôi</button>
+          <button class="button" id="dashboard-model-demo" type="button">Chạy mẫu</button>
+        </div>
+      </form>
+    </section>
+    <section class="battery-overview" aria-labelledby="battery-overview-title">
+      <div class="battery-overview-heading">
+        <div><h2 id="battery-overview-title">Vincent D qua số liệu</h2><p id="battery-overview-source">Dữ liệu thử nghiệm SDU</p></div>
+        <div class="segmented" role="group" aria-label="Nguồn dữ liệu thống kê">
+          <button type="button" data-home-dataset="SDU" aria-pressed="true">SDU</button>
+          <button type="button" data-home-dataset="BMS" aria-pressed="false">BAIC</button>
+        </div>
+        <a class="button" href="#guide">Định dạng tệp <span aria-hidden="true">→</span></a>
+      </div>
+      <div id="battery-overview-metrics" aria-busy="true"><p role="status">Đang tải số liệu…</p></div>
+    </section>
+    <section class="battery-start" aria-labelledby="battery-start-title">
+      <h2 id="battery-start-title" tabindex="-1">Bạn có dữ liệu nào?</h2>
+      <div class="dashboard-inputs">
+      <div class="battery-options">${choices.map(([task,icon,title,input,label])=>`
+        <button class="battery-option" type="button" data-start-task="${task}">
+          <span class="battery-option-icon" aria-hidden="true" style="--option-icon:url('/static/icons/${icon}.svg')"></span>
+          <span class="battery-option-name">${title}</span>
+          <span class="battery-option-input">${input}</span>
+          <span class="battery-option-action">${label} <span aria-hidden="true">→</span></span>
+        </button>`).join('')}
       </div>
       <form class="battery-calculator" id="battery-calculator">
         <h2>Thử tính SOH</h2>
@@ -113,36 +145,6 @@ function assessmentHome(token){
         <p id="battery-meter-note" class="battery-meter-note" hidden>Vượt mốc dung lượng ban đầu. Hãy đối chiếu điều kiện đo.</p>
         <button class="battery-calculator-link" type="submit">Mở phân tích từ số đo <span aria-hidden="true">→</span></button>
       </form>
-    </section>
-    <section class="battery-overview" aria-labelledby="battery-overview-title">
-      <div class="battery-overview-heading">
-        <div><h2 id="battery-overview-title">Vincent D qua số liệu</h2><p id="battery-overview-source">Dữ liệu thử nghiệm SDU</p></div>
-        <div class="segmented" role="group" aria-label="Nguồn dữ liệu thống kê">
-          <button type="button" data-home-dataset="SDU" aria-pressed="true">SDU</button>
-          <button type="button" data-home-dataset="BMS" aria-pressed="false">BAIC</button>
-        </div>
-        <a class="button" href="#guide">Định dạng tệp <span aria-hidden="true">→</span></a>
-      </div>
-      <div id="battery-overview-metrics" aria-busy="true"><p role="status">Đang tải số liệu…</p></div>
-    </section>
-    <section class="battery-start" aria-labelledby="battery-start-title">
-      <h2 id="battery-start-title" tabindex="-1">Bạn có dữ liệu nào?</h2>
-      <form class="dashboard-model-picker" id="dashboard-model-picker">
-        <div><h3>Dự đoán SOH</h3><p>Chọn nguồn và mô hình trước khi mở mẫu hoặc tải dữ liệu của bạn.</p></div>
-        ${select('dashboard-source','Nguồn dữ liệu',[{value:'sdu',label:'Pin SDU'},{value:'bms',label:'Xe BAIC'}],overview.predictionSource||'sdu')}
-        ${select('dashboard-model','Mô hình',assessmentModels.sdu,'Random Forest')}
-        <div class="dashboard-model-actions">
-          <button class="button primary" type="submit">Dùng dữ liệu của tôi</button>
-          <button class="button" id="dashboard-model-demo" type="button">Chạy mẫu</button>
-        </div>
-      </form>
-      <div class="battery-options">${choices.map(([task,icon,title,input,label])=>`
-        <button class="battery-option" type="button" data-start-task="${task}">
-          <span class="battery-option-icon" aria-hidden="true" style="--option-icon:url('/static/icons/${icon}.svg')"></span>
-          <span class="battery-option-name">${title}</span>
-          <span class="battery-option-input">${input}</span>
-          <span class="battery-option-action">${label} <span aria-hidden="true">→</span></span>
-        </button>`).join('')}
       </div>
     </section>
     <section class="battery-research">

@@ -1537,3 +1537,76 @@ html::-webkit-scrollbar,
 }
 
 #assessment-model-choice { max-width: 380px; margin-block: 12px; }
+
+/* Above-the-fold analysis controls and the interactive introduction. */
+.battery-intro {
+  grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);
+  background: radial-gradient(ellipse at 90% 0%,#273979 0%,transparent 70%), #0c192f;
+}
+.battery-intro .dashboard-model-picker {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: start;
+  align-self: center;
+  gap: 14px;
+  margin: 0;
+  padding: clamp(16px,2.4vw,28px);
+  border-color: #6ca1d07d;
+  color: #eff8ff;
+  background: linear-gradient(138deg,#233d66f2,#111d36f5);
+  box-shadow: inset 0 2px #96f4e2,0 0 26px #5bc4ec36,0 16px 42px #060c2290;
+}
+.battery-intro .dashboard-model-picker > :first-child,
+.battery-intro .dashboard-model-actions { grid-column: 1 / -1; }
+.battery-intro .dashboard-model-picker :is(label,p) { color: #c1d6ec; }
+.battery-intro .dashboard-model-picker select {
+  background: #122846;
+  color: #eff8ff;
+  border-color: #668db0;
+  color-scheme: dark;
+}
+.dashboard-inputs {
+  display: grid;
+  grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+  align-items: start;
+  gap: 16px;
+}
+.dashboard-inputs .battery-options { margin: 0; }
+.dashboard-inputs .battery-calculator {
+  color: #eaf5ff;
+  background: linear-gradient(145deg,#17384e,#13263f);
+  border-color: #46738e;
+}
+.dashboard-inputs .battery-calculator h2 { color: inherit; }
+.dashboard-inputs .battery-calculator :is(label,.battery-meter-note) { color: #c0d6e8; }
+.intro-page .intro-hero h1 { max-inline-size: 17ch; }
+.intro-trend {
+  background: radial-gradient(ellipse at 88% 1%,#42558f75,transparent 65%), #10213b;
+  border-radius: 24px;
+}
+.intro-trend-context:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid #90f4e3;
+  border-radius: 6px;
+  background: #a3e6ff13;
+  color: #c2d8f2;
+  font-size: .875rem;
+}
+#intro-cycle-delta {
+  color: #d9d0ff;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 950px) {
+  .dashboard-inputs { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 740px) {
+  .battery-intro { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 400px) {
+  .battery-intro .dashboard-model-picker { grid-template-columns: minmax(0,1fr); }
+}
