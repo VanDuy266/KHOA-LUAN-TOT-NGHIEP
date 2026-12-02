@@ -31,7 +31,7 @@
         <h1 id="intro-title"><span>Từ dữ liệu đo</span> <em>đến sức khỏe pin.</em></h1>
         <p>Xem dung lượng pin còn lại từ dữ liệu đo, so sánh mô hình SOH và tải báo cáo phân tích.</p>
         <div class="actions">
-          <a class="button primary" href="{{ url_for('home') }}#check">Phân tích pin của bạn <span aria-hidden="true">→</span></a>
+          <a class="button primary" href="{{ url_for('home') }}#overview">Chọn dữ liệu và mô hình <span aria-hidden="true">→</span></a>
           <a class="intro-hero-link" href="#video-demo">Xem video demo <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -125,9 +125,9 @@
       <a class="button" href="{{ url_for('home') }}#defense">Trình chiếu bảo vệ <span aria-hidden="true">→</span></a>
     </section>
     <section class="intro-section" data-intro-reveal id="chuc-nang" aria-labelledby="intro-tools-title">
-      <h2 id="intro-tools-title">Bạn có thể làm gì?</h2>
+      <h2 id="intro-tools-title">Mở công cụ bạn cần</h2>
       <div class="intro-tools">
-        <a href="{{ url_for('home') }}#check"><span class="intro-tool-icon"><img src="/static/icons/battery-half.svg" width="22" height="22" alt=""></span><h3>Phân tích sức khỏe pin</h3><p>Chọn tệp hoặc nhập dung lượng đo để xem SOH.</p><span aria-hidden="true">→</span></a>
+        <a href="{{ url_for('home') }}#overview"><span class="intro-tool-icon"><img src="/static/icons/battery-half.svg" width="22" height="22" alt=""></span><h3>Phân tích sức khỏe pin</h3><p>Chọn tệp hoặc nhập dung lượng đo để xem SOH.</p><span aria-hidden="true">→</span></a>
         <a href="{{ url_for('home') }}#evaluation"><span class="intro-tool-icon"><img src="/static/icons/bar-chart-line.svg" width="22" height="22" alt=""></span><h3>So sánh mô hình</h3><p>Xem xếp hạng MAE, RMSE và R² trên từng nguồn.</p><span aria-hidden="true">→</span></a>
         <a href="{{ url_for('home') }}#training"><span class="intro-tool-icon"><img src="/static/icons/activity.svg" width="22" height="22" alt=""></span><h3>Thử huấn luyện</h3><p>Chạy mẫu SDU hoặc tải CSV có nhãn của bạn.</p><span aria-hidden="true">→</span></a>
       </div>

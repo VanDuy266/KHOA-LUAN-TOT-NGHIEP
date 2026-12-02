@@ -69,7 +69,13 @@ function assessmentFilterControls(data,task){
   if(!keys.length)return '';
   return `<details class="analysis-filters"><summary>Lọc ${keys.map(key=>labels[key].toLowerCase()).join(' / ')}</summary>${keys.map(key=>`<div class="controls">${select('assessment-filter-'+key,'Cột '+labels[key].toLowerCase(),[{value:'',label:'Không lọc'},...candidates[key]],'')}<div class="field"><label for="assessment-filter-value-${key}">${labels[key]} cần lấy</label><input id="assessment-filter-value-${key}" maxlength="100" list="assessment-filter-options-${key}" placeholder="Chọn cột trước" disabled><datalist id="assessment-filter-options-${key}"></datalist></div></div>`).join('')}${candidates.step?.length?'<p class="input-example">Cycle_Index là chu kỳ. Step_Index là bước đo trong chu kỳ.</p>':''}</details>`;
 }
+const assessmentModels = {
+  sdu: ['Random Forest','Ridge-RF residual','Ridge','LightGBM','CatBoost','XGBoost'],
+  bms: ['Random Forest','Ridge-RF residual']
+};
+
 function assessmentHome(token){
+  const overview=state('overview');
   const choices = [
     ['sdu','battery-half','Pin SDU','CSV đo 120 giây đầu xả · NMC 2,4 Ah','Dự đoán SOH'],
     ['bms','car-front','Bộ pin BAIC','CSV đầu sạc · BAIC EU500 145 Ah','Dự đoán SOH'],
@@ -121,6 +127,15 @@ function assessmentHome(token){
     </section>
     <section class="battery-start" aria-labelledby="battery-start-title">
       <h2 id="battery-start-title" tabindex="-1">Bạn có dữ liệu nào?</h2>
+      <form class="dashboard-model-picker" id="dashboard-model-picker">
+        <div><h3>Dự đoán SOH</h3><p>Chọn nguồn và mô hình trước khi mở mẫu hoặc tải dữ liệu của bạn.</p></div>
+        ${select('dashboard-source','Nguồn dữ liệu',[{value:'sdu',label:'Pin SDU'},{value:'bms',label:'Xe BAIC'}],overview.predictionSource||'sdu')}
+        ${select('dashboard-model','Mô hình',assessmentModels.sdu,'Random Forest')}
+        <div class="dashboard-model-actions">
+          <button class="button primary" type="submit">Dùng dữ liệu của tôi</button>
+          <button class="button" id="dashboard-model-demo" type="button">Chạy mẫu</button>
+        </div>
+      </form>
       <div class="battery-options">${choices.map(([task,icon,title,input,label])=>`
         <button class="battery-option" type="button" data-start-task="${task}">
           <span class="battery-option-icon" aria-hidden="true" style="--option-icon:url('/static/icons/${icon}.svg')"></span>
@@ -145,7 +160,30 @@ function assessmentHome(token){
         </a>`).join('')}
       </div>
     </section>`,token))return;
-  const overview=state('overview');
+  const sourcePicker=$('#dashboard-source');
+  const modelPicker=$('#dashboard-model');
+  const selectedModels=overview.predictionModels||={};
+  const updateModels=()=>{
+    const task=sourcePicker.value;
+    overview.predictionSource=task;
+    modelPicker.replaceChildren(...assessmentModels[task].map(model=>
+      new Option(names[model]||model,model,false,model===selectedModels[task])));
+  };
+  sourcePicker.onchange=updateModels;
+  modelPicker.onchange=()=>{selectedModels[sourcePicker.value]=modelPicker.value;};
+  updateModels();
+  const openPrediction=(task,model,sample=false)=>{
+    const check=state('check');
+    check.entryTask=task;
+    check.entryModel=model;
+    if(sample){check.sampleTask=task;check.runSample=true;}
+    location.hash='check';
+  };
+  $('#dashboard-model-picker').onsubmit=event=>{
+    event.preventDefault();
+    openPrediction(sourcePicker.value,modelPicker.value);
+  };
+  $('#dashboard-model-demo').onclick=()=>openPrediction(sourcePicker.value,modelPicker.value,true);
   const switchDataset=dataset=>{
     overview.dataset=dataset;
     $('#battery-overview-source').textContent=dataset==='SDU'?'Dữ liệu thử nghiệm SDU':'Dữ liệu sạc BAIC EU500';
@@ -244,15 +282,15 @@ function loadHomeMetrics(token,dataset){
 async function assessment(token){
   const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const tasks=[{value:'signals',label:'Xem điện áp, dòng điện và nhiệt độ'},{value:'capacity',label:'Tính từ dung lượng đo'},{value:'sdu',label:'Dự đoán pin SDU (2,4 Ah)'},{value:'bms',label:'Dự đoán bộ pin BAIC (145 Ah)'}];
-  if(!put(`<div class="analysis-heading"><a class="analysis-back" href="#overview">← Chọn dữ liệu khác</a><h1 id="assessment-title">Phân tích pin</h1></div><form id="assessment-form" class="analysis-form" novalidate><div class="controls analysis-main-fields">${select('assessment-task','Loại kết quả',tasks,'signals','name="task"')}<div class="field"><label for="assessment-battery">Tên hoặc mã pin</label><input id="assessment-battery" maxlength="100" placeholder="Ví dụ: Pin xe A"></div><div class="field"><label for="assessment-date">Ngày đo</label><input id="assessment-date" type="date" value="${today}"></div></div><p id="assessment-purpose" class="analysis-purpose"></p><div id="assessment-upload-panel"><div class="field"><label for="assessment-file">Tệp số đo</label><div class="file-picker"><label class="button" for="assessment-file"><img src="/static/icons/file-earmark-check.svg" width="16" height="16" alt="">Chọn tệp</label><span id="assessment-filename">Chưa chọn tệp</span><input id="assessment-file" class="file-picker-input" type="file" accept=".csv,.csv.gz,.gz,.json" aria-label="Chọn tệp dữ liệu"></div><small>CSV / CSV.GZ ≤ 512 MiB · JSON ≤ 20 MiB</small></div><div id="assessment-preview" aria-live="polite"></div><div id="assessment-mapping"></div></div><div id="assessment-capacity-panel" hidden><p class="input-example">Ví dụ 100 Ah ban đầu và 85 Ah hiện tại cho SOH 85%.</p><div class="controls"><div class="field"><label for="assessment-reference">Dung lượng tham chiếu (Ah)</label><input id="assessment-reference" type="number" min="0.000001" step="any"></div><div class="field"><label for="assessment-measured">Dung lượng hiện tại (Ah)</label><input id="assessment-measured" type="number" min="0.000001" step="any"></div></div><label class="check"><input id="assessment-comparable" type="checkbox">Hai số đo cùng pin và cùng điều kiện xả.</label></div><details class="analysis-settings"><summary>Thông số bổ sung</summary><div class="controls">${select('assessment-origin','Nguồn',[{value:'other',label:'Khác / chưa xác định'},{value:'SDU',label:'SDU'},{value:'BAIC EU500',label:'BAIC EU500'}],'other')}${select('assessment-chemistry','Hóa học pin',[{value:'unknown',label:'Chưa xác định'},...'NMC LFP LCO NCA LTO'.split(' '),{value:'other',label:'Khác'}],'unknown')}${select('assessment-level','Cấp đo',[{value:'unknown',label:'Chưa xác định'},{value:'cell',label:'Cell'},{value:'pack',label:'Bộ pin'}],'unknown')}${select('assessment-mode','Chế độ',[{value:'unknown',label:'Chưa xác định'},{value:'charge',label:'Sạc'},{value:'discharge',label:'Xả'},{value:'mixed',label:'Sạc và xả'}],'unknown')}<div class="field"><label for="assessment-nominal">Dung lượng định mức (Ah)</label><input id="assessment-nominal" type="number" min="0.000001" step="any"></div></div><div class="field"><label for="assessment-conditions">Điều kiện đo / thiết bị</label><input id="assessment-conditions" maxlength="300" placeholder="Nhiệt độ, chế độ đo, thiết bị"></div><div id="assessment-model-panel"><div class="controls">${select('assessment-model','Mô hình',['Random Forest','Ridge-RF residual','Ridge','LightGBM','CatBoost','XGBoost'],'Random Forest')}<div id="assessment-cycle-wrap" class="field"><label for="assessment-cycle">Chu kỳ nếu tệp chưa có</label><input id="assessment-cycle" type="number" value="1" min="1" step="1"></div><div id="assessment-phase-wrap">${select('assessment-phase','Giai đoạn nếu tệp chưa có',[{value:'0',label:'Sử dụng ban đầu'},{value:'1',label:'Tái sử dụng'}],'0')}</div></div></div></details><label id="assessment-confirm-wrap" class="check" hidden><input id="assessment-confirm" type="checkbox"><span id="assessment-confirm-text">Xác nhận cấu hình pin.</span></label><p id="assessment-sample-status" class="sample-status" role="status"></p><div class="analysis-actions"><button class="button primary" id="assessment-check" type="submit"><img src="/static/icons/play-circle.svg" width="16" height="16" alt="">Phân tích</button><button class="button" type="button" id="assessment-quick-sample">Xem kết quả mẫu</button><a id="assessment-sample-link" href="/api/download/sample?kind=sdu">Tải định dạng mẫu</a></div><details id="assessment-samples" class="analysis-samples"><summary>Dữ liệu mẫu</summary><div class="actions"><button class="button small" type="button" data-assessment-sample="sdu">Pin SDU</button><button class="button small" type="button" data-assessment-sample="bms">Xe BAIC</button></div><small>Mẫu có sẵn, đã tham gia huấn luyện.</small></details></form><div id="assessment-result" aria-live="polite"></div>`,token))return;
+  if(!put(`<div class="analysis-heading"><a class="analysis-back" href="#overview">← Chọn dữ liệu khác</a><h1 id="assessment-title">Phân tích pin</h1></div><form id="assessment-form" class="analysis-form" novalidate><div class="controls analysis-main-fields">${select('assessment-task','Loại kết quả',tasks,'signals','name="task"')}<div class="field"><label for="assessment-battery">Tên hoặc mã pin</label><input id="assessment-battery" maxlength="100" placeholder="Ví dụ: Pin xe A"></div><div class="field"><label for="assessment-date">Ngày đo</label><input id="assessment-date" type="date" value="${today}"></div></div><p id="assessment-purpose" class="analysis-purpose"></p><div id="assessment-upload-panel"><div class="field"><label for="assessment-file">Tệp số đo</label><div class="file-picker"><label class="button" for="assessment-file"><img src="/static/icons/file-earmark-check.svg" width="16" height="16" alt="">Chọn tệp</label><span id="assessment-filename">Chưa chọn tệp</span><input id="assessment-file" class="file-picker-input" type="file" accept=".csv,.csv.gz,.gz,.json" aria-label="Chọn tệp dữ liệu"></div><small>CSV / CSV.GZ ≤ 512 MiB · JSON ≤ 20 MiB</small></div><div id="assessment-preview" aria-live="polite"></div><div id="assessment-mapping"></div></div><div id="assessment-capacity-panel" hidden><p class="input-example">Ví dụ 100 Ah ban đầu và 85 Ah hiện tại cho SOH 85%.</p><div class="controls"><div class="field"><label for="assessment-reference">Dung lượng tham chiếu (Ah)</label><input id="assessment-reference" type="number" min="0.000001" step="any"></div><div class="field"><label for="assessment-measured">Dung lượng hiện tại (Ah)</label><input id="assessment-measured" type="number" min="0.000001" step="any"></div></div><label class="check"><input id="assessment-comparable" type="checkbox">Hai số đo cùng pin và cùng điều kiện xả.</label></div><div id="assessment-model-choice">${select('assessment-model','Mô hình dự đoán',assessmentModels.sdu,'Random Forest')}</div><details class="analysis-settings"><summary>Thông số bổ sung</summary><div class="controls">${select('assessment-origin','Nguồn',[{value:'other',label:'Khác / chưa xác định'},{value:'SDU',label:'SDU'},{value:'BAIC EU500',label:'BAIC EU500'}],'other')}${select('assessment-chemistry','Hóa học pin',[{value:'unknown',label:'Chưa xác định'},...'NMC LFP LCO NCA LTO'.split(' '),{value:'other',label:'Khác'}],'unknown')}${select('assessment-level','Cấp đo',[{value:'unknown',label:'Chưa xác định'},{value:'cell',label:'Cell'},{value:'pack',label:'Bộ pin'}],'unknown')}${select('assessment-mode','Chế độ',[{value:'unknown',label:'Chưa xác định'},{value:'charge',label:'Sạc'},{value:'discharge',label:'Xả'},{value:'mixed',label:'Sạc và xả'}],'unknown')}<div class="field"><label for="assessment-nominal">Dung lượng định mức (Ah)</label><input id="assessment-nominal" type="number" min="0.000001" step="any"></div></div><div class="field"><label for="assessment-conditions">Điều kiện đo / thiết bị</label><input id="assessment-conditions" maxlength="300" placeholder="Nhiệt độ, chế độ đo, thiết bị"></div><div id="assessment-model-panel"><div class="controls"><div id="assessment-cycle-wrap" class="field"><label for="assessment-cycle">Chu kỳ nếu tệp chưa có</label><input id="assessment-cycle" type="number" value="1" min="1" step="1"></div><div id="assessment-phase-wrap">${select('assessment-phase','Giai đoạn nếu tệp chưa có',[{value:'0',label:'Sử dụng ban đầu'},{value:'1',label:'Tái sử dụng'}],'0')}</div></div></div></details><label id="assessment-confirm-wrap" class="check" hidden><input id="assessment-confirm" type="checkbox"><span id="assessment-confirm-text">Xác nhận cấu hình pin.</span></label><p id="assessment-sample-status" class="sample-status" role="status"></p><div class="analysis-actions"><button class="button primary" id="assessment-check" type="submit"><img src="/static/icons/play-circle.svg" width="16" height="16" alt="">Phân tích</button><button class="button" type="button" id="assessment-quick-sample">Xem kết quả mẫu</button><a id="assessment-sample-link" href="/api/download/sample?kind=sdu">Tải định dạng mẫu</a></div><details id="assessment-samples" class="analysis-samples"><summary>Dữ liệu mẫu</summary><div class="actions"><button class="button small" type="button" data-assessment-sample="sdu">Pin SDU</button><button class="button small" type="button" data-assessment-sample="bms">Xe BAIC</button></div><small>Mẫu có sẵn, đã tham gia huấn luyện.</small></details></form><div id="assessment-result" aria-live="polite"></div>`,token))return;
   const form=$('#assessment-form');let sample=false,revision=0,previewRevision=0,reading=false,previewError=null,schemaIssue=null;
   const currentTask=() => $('#assessment-task').value;
   const invalidate=event=>{event?.target?.removeAttribute?.('aria-invalid');revision++;$('#assessment-result').innerHTML='';};
   function taskUI(){
     const task=currentTask(),bms=task==='bms';$('#assessment-title').textContent={signals:'Xem số đo pin',capacity:'Tính SOH từ dung lượng đo',sdu:'Dự đoán sức khỏe cell pin SDU',bms:'Dự đoán sức khỏe bộ pin BAIC'}[task];$('#assessment-check').lastChild.textContent=task==='capacity'?'Tính SOH':task==='signals'?'Phân tích số đo':'Dự đoán sức khỏe pin';$('#assessment-purpose').textContent={signals:'Vẽ biểu đồ điện áp, dòng điện và nhiệt độ.',capacity:'Dùng hai số đo dung lượng từ lần xả đầy đủ.',sdu:'Chọn tệp đo 120 giây đầu xả của pin SDU NMC 2,4 Ah.',bms:'Chọn tệp số đo lúc bắt đầu sạc xe BAIC EU500 145 Ah.'}[task];$('#assessment-quick-sample').hidden=task==='capacity';$('#assessment-confirm-text').textContent=bms?'Đây là dữ liệu đầu sạc của BAIC EU500, bộ pin NMC 145 Ah.':'Đây là dữ liệu 120 giây đầu xả của cell SDU NMC 2,4 Ah.';
-    $('#assessment-upload-panel').hidden=task==='capacity';$('#assessment-capacity-panel').hidden=task!=='capacity';$('#assessment-model-panel').hidden=!['sdu','bms'].includes(task);$('#assessment-confirm-wrap').hidden=!['sdu','bms'].includes(task);
+    $('#assessment-upload-panel').hidden=task==='capacity';$('#assessment-capacity-panel').hidden=task!=='capacity';$('#assessment-model-choice').hidden=!(task in assessmentModels);$('#assessment-model-panel').hidden=task!=='sdu';$('#assessment-confirm-wrap').hidden=!['sdu','bms'].includes(task);
     $('#assessment-cycle-wrap').hidden=bms;$('#assessment-phase-wrap').hidden=bms;$('#assessment-mapping').hidden=false;for(const node of form.querySelectorAll('.column-recognition,#assessment-column-settings'))node.hidden=bms;
-    const selectedModel=$('#assessment-model').value;$('#assessment-model').innerHTML=(bms?['Random Forest','Ridge-RF residual']:['Random Forest','Ridge-RF residual','Ridge','LightGBM','CatBoost','XGBoost']).map(v=>`<option ${v===selectedModel?'selected':''}>${esc(v)}</option>`).join('');
+    const selectedModel=$('#assessment-model').value;$('#assessment-model').innerHTML=(assessmentModels[task]||assessmentModels.sdu).map(v=>`<option ${v===selectedModel?'selected':''}>${esc(v)}</option>`).join('');
     $('#assessment-sample-link').href='/api/download/sample?kind='+(bms?'bms':'sdu');$('#assessment-sample-link').hidden=task==='capacity';
   }
   function defaults(task){if(['sdu','bms'].includes(task)){const bms=task==='bms';$('#assessment-origin').value=bms?'BAIC EU500':'SDU';$('#assessment-chemistry').value='NMC';$('#assessment-level').value=bms?'pack':'cell';$('#assessment-mode').value=bms?'charge':'discharge';$('#assessment-nominal').value=bms?'145':'2.4';}}
@@ -304,6 +342,11 @@ async function assessment(token){
     }catch(e){if(token===version&&rev===revision&&e.name!=='AbortError'){out.innerHTML=notice(e.message,'error');if(/nhiều pin|giá trị lọc|chọn cột.*lọc|khớp bộ lọc|bộ lọc bước/i.test(e.message)){const filters=$('.analysis-filters',form);if(filters)filters.open=true;}if(e.details?.checks?.length)out.innerHTML+=table(e.details.checks,'loi_du_lieu');}}finally{button.disabled=false;}
   };
   const entryTask=state('check').entryTask;delete state('check').entryTask;if(tasks.some(t=>t.value===entryTask)){$('#assessment-task').value=entryTask;defaults(entryTask);}taskUI();
+  const entryModel=state('check').entryModel;
+  delete state('check').entryModel;
+  if (assessmentModels[entryTask]?.includes(entryModel)) {
+    $('#assessment-model').value=entryModel;
+  }
   const capacityDraft=state('check').capacityDraft;
   delete state('check').capacityDraft;
   if(entryTask==='capacity' && capacityDraft){

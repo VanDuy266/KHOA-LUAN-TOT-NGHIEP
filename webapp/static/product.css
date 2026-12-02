@@ -1466,3 +1466,74 @@ html::-webkit-scrollbar,
 @keyframes dashboard-icon-in {
   50% { transform: translateY(-3px); filter: drop-shadow(0 0 5px var(--led-blue)); }
 }
+
+.dashboard-model-picker {
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr) auto;
+  align-items: end;
+  gap: 14px 18px;
+  margin: 16px 0;
+  padding: clamp(16px, 2.2vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--led-blue) 12%, transparent), transparent 48%),
+    var(--surface);
+  box-shadow: inset 0 2px color-mix(in srgb, var(--led-teal) 55%, transparent), var(--shadow);
+}
+
+.dashboard-model-picker :is(h3, p, .field) { margin: 0; }
+.dashboard-model-picker p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.45;
+}
+.dashboard-model-picker select { width: 100%; }
+.dashboard-model-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dashboard-model-actions .button { white-space: normal; }
+
+.intro-tools > a {
+  background:
+    radial-gradient(ellipse at 10% 0%, #43bde72b, transparent 64%),
+    var(--surface);
+}
+.intro-tools > a:nth-child(2) {
+  background:
+    radial-gradient(ellipse at 10% 0%, #8e80f02b, transparent 64%),
+    var(--surface);
+}
+.intro-tools > a:nth-child(3) {
+  background:
+    radial-gradient(ellipse at 10% 0%, #46d4ad2b, transparent 64%),
+    var(--surface);
+}
+.intro-tools > a:is(:hover,:focus-visible),
+.dashboard-model-picker:focus-within {
+  border-color: var(--accent);
+  box-shadow: inset 0 1px var(--accent), 0 0 20px color-mix(in srgb,var(--led-teal) 24%,transparent);
+}
+.intro-tool-icon {
+  box-shadow: 0 0 15px #6ed8ee3b;
+  outline: 1px solid #79cdea48;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-model-picker { transition: box-shadow .25s ease, border-color .25s ease; }
+  .intro-revealed .intro-tools > a {
+    animation: dashboard-section-in .46s ease-out backwards;
+  }
+  .intro-revealed .intro-tools > a:nth-child(2) { animation-delay: .09s; }
+  .intro-revealed .intro-tools > a:nth-child(3) { animation-delay: .18s; }
+}
+@media (max-width: 1300px) {
+  .dashboard-model-picker { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dashboard-model-picker > :first-child { grid-column: 1 / -1; }
+  .dashboard-model-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .dashboard-model-picker { grid-template-columns: minmax(0,1fr); }
+  .dashboard-model-actions > .button { flex: 1 1 auto; }
+}
+
+#assessment-model-choice { max-width: 380px; margin-block: 12px; }
